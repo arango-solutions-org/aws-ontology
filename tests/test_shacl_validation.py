@@ -421,7 +421,7 @@ if __name__ == "__main__":
 
 
 class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
-    """The CodeBuild and QuickSight shapes fire on bad data and accept good data.
+    """REQ-052: the CodeBuild and QuickSight shapes fire on bad data and accept good data.
 
     The snippets carry no ARNs, so valid cases are checked for Violations only (AWSResourceShape
     reports a missing ARN as a Warning).

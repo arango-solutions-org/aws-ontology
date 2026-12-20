@@ -277,8 +277,8 @@ class TestOntologyQuality(BaseOntologyTest):
                 parents = set(self.graph.objects(prop, RDFS.subPropertyOf))
                 self.assertEqual(parents, {self.aws[parent]} if parent else set())
 
-    # CodeBuild and QuickSight round: each class's category, and each relationship's (domain, range,
-    # parent property or None).
+    # REQ-050 and REQ-051 (CodeBuild and QuickSight): each class's category, and each relationship's
+    # (domain, range, parent property or None).
     BUILD_AND_BI_CLASSES = {
         "CodeBuildProject": "DeploymentResource",
         "CodeBuildBuild": "DeploymentResource",
@@ -299,7 +299,7 @@ class TestOntologyQuality(BaseOntologyTest):
     }
 
     def test_build_and_bi_classes(self):
-        """CodeBuild and QuickSight classes sit directly under their category."""
+        """REQ-050: CodeBuild and QuickSight classes sit directly under their category."""
         for name, category in self.BUILD_AND_BI_CLASSES.items():
             with self.subTest(cls=name):
                 cls = self.aws[name]
@@ -309,7 +309,7 @@ class TestOntologyQuality(BaseOntologyTest):
                 )
 
     def test_build_and_bi_relationships(self):
-        """CodeBuild and QuickSight relationships have the stated domain, range and parent."""
+        """REQ-051: CodeBuild and QuickSight relationships have the stated domain, range and parent."""
         for name, (domain, range_, parent) in self.BUILD_AND_BI_PROPERTIES.items():
             with self.subTest(prop=name):
                 prop = self.aws[name]

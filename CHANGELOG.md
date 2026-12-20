@@ -67,6 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project, and a QuickSight dashboard reads the clickstream data through the existing Athena
   workgroup. Counts: 188 classes, 181 object properties, 137 datatype properties, 2,564 triples,
   242 examples.
+- **PRD v2.8**: §3 Scope lists AWS CodeBuild and Amazon QuickSight. New REQ-050 (the seven
+  classes, each with an example), REQ-051 (their relationships' domains, ranges and parents) and
+  REQ-052 (the SHACL rules, with out-of-list status, report-type and import-mode values reported
+  as warnings). The tests from #37 cite them, and a new test checks that each class has an example.
 - **PRD v2.7**: new REQ-049. Every example ARN has the format AWS documents for its resource type.
   Where AWS nests a child under its parent's ARN (API Gateway, CodePipeline stages), the child
   extends its linked parent's ARN, and an EventBridge rule names its bus. The no-ARN list in the

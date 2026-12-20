@@ -261,6 +261,26 @@ class TestExamplesValidation(BaseOntologyTest):
         """REQ-046: each class has an example whose ARN has the structure AWS documents."""
         self.assert_examples_have_documented_arns(self.MONITOR_ROUND_ARNS)
 
+    def test_build_and_bi_classes_have_examples(self):
+        """REQ-050: each CodeBuild and QuickSight class has an example with one ARN.
+
+        test_arn_formats checks that each ARN has its class's documented format (REQ-049).
+        """
+        for name in (
+            "CodeBuildProject",
+            "CodeBuildBuild",
+            "CodeBuildReportGroup",
+            "QuickSightDataSource",
+            "QuickSightDataSet",
+            "QuickSightAnalysis",
+            "QuickSightDashboard",
+        ):
+            with self.subTest(cls=name):
+                instances = list(self.examples.subjects(RDF.type, self.aws[name]))
+                self.assertGreater(len(instances), 0, f"No example of {name}")
+                for inst in instances:
+                    self.assertEqual(len(list(self.examples.objects(inst, self.aws["arn"]))), 1)
+
     # Classes once listed as having no ARN in the aws.shapes.ttl header. The Service Authorization
     # Reference defines these (checked 2026-12-13). API Gateway ARNs have no account segment.
     CORRECTED_ARNS = {
