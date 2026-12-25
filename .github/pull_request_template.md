@@ -9,3 +9,4 @@
 - [ ] Examples use placeholder account `123456789012` and fictional names
 - [ ] `uv run pytest` passes
 - [ ] `CHANGELOG.md` updated under `[Unreleased]`
+- [ ] If I don't work for Arango: I have signed Arango's [Contributor License Agreement](https://arango.ai/contributor-license) and emailed it to cla@arangodb.com, or my employer has signed the [corporate one](https://arango.ai/corporate-cla).
