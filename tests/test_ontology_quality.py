@@ -320,8 +320,8 @@ class TestOntologyQuality(BaseOntologyTest):
         """REQ-051: CodeBuild and QuickSight relationships have the stated domain, range and parent."""
         self.assert_relationships(self.BUILD_AND_BI_PROPERTIES)
 
-    # S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment Cryptography and Clean Rooms round:
-    # each class's category, and each relationship's (domain, range, parent property or None).
+    # REQ-053 and REQ-054 (S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment Cryptography and
+    # Clean Rooms): each class's category, and each relationship's (domain, range, parent or None).
     SEVEN_SERVICE_CLASSES = {
         "S3VectorBucket": "StorageResource",
         "S3VectorIndex": "StorageResource",
@@ -357,11 +357,11 @@ class TestOntologyQuality(BaseOntologyTest):
     }
 
     def test_seven_service_classes(self):
-        """S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms classes."""
+        """REQ-053: S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography, Clean Rooms classes."""
         self.assert_categories(self.SEVEN_SERVICE_CLASSES)
 
     def test_seven_service_relationships(self):
-        """The same round's relationships have the stated domain, range and parent."""
+        """REQ-054: the REQ-053 relationships have the stated domain, range and parent."""
         self.assert_relationships(self.SEVEN_SERVICE_PROPERTIES)
 
     def test_required_aws_classes(self):

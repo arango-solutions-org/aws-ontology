@@ -288,8 +288,8 @@ class TestExamplesValidation(BaseOntologyTest):
         )
 
     def test_seven_service_classes_have_examples(self):
-        """Each S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms class
-        has an example with one ARN."""
+        """REQ-053: each S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean
+        Rooms class has an example with one ARN."""
         self.assert_examples_with_one_arn(
             (
                 "S3VectorBucket",

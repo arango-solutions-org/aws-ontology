@@ -84,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   role, VPC and security group, a topic rule's role, encryption with a KMS key, an SES
   configuration set's SNS destination, and a knowledge base's vector store.
   SHACL shapes follow the API references:
-  - A vector index is in exactly one bucket and has a dimension from 1 to 4096. A table is in
+  - A vector index is in exactly one bucket and has a dimension from 1 to 4096 (a warning when
+    its dimension or distance metric is missing, since CreateIndex requires both). A table is in
     exactly one table bucket and one namespace (a warning when it has none).
   - An Airflow environment has one execution role and one DAG bucket (warnings when missing,
     since AWS requires both) and at most one VPC.
@@ -103,6 +104,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment runs in the production VPC, and a Clean Rooms configured table shares the
   clickstream Glue table. Counts: 205 classes, 193 object properties, 151 datatype properties,
   2,770 triples, 266 examples.
+- **PRD v2.9**: §3 Scope lists S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment
+  Cryptography and Clean Rooms. New REQ-053 (the 17 classes, each with an example), REQ-054 (their
+  relationships' domains, ranges and parents) and REQ-055 (the SHACL rules, with out-of-list
+  values of eight attributes reported as warnings). REQ-049's list of nested ARN formats adds S3
+  vector indexes, S3 tables and Clean Rooms analysis templates. The tests from #42 cite them,
+  and the single-value test now covers all 13 single-valued attributes REQ-055 names, not 7.
 - **PRD v2.8**: §3 Scope lists AWS CodeBuild and Amazon QuickSight. New REQ-050 (the seven
   classes, each with an example), REQ-051 (their relationships' domains, ranges and parents) and
   REQ-052 (the SHACL rules, with out-of-list status, report-type and import-mode values reported

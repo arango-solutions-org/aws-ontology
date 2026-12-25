@@ -54,7 +54,8 @@
 # - LambdaFunctionShape warns when a function has no execution role (REQ-044), and
 #   CodeBuildProjectShape when a project has no service role (CreateProject requires
 #   one). MWAAEnvironmentShape warns when an environment has no execution role or DAG
-#   bucket, and S3TableShape when a table has no namespace, all of which AWS requires.
+#   bucket, S3VectorIndexShape when an index has no dimension or distance metric, and
+#   S3TableShape when a table has no namespace, all of which AWS requires.
 #   Every example has them, and the same test keeps it so.
 
 :AWSResourceShape a sh:NodeShape ;
@@ -511,8 +512,9 @@
     ] .
 
 # Amazon S3 Vectors. From the S3 API reference: CreateIndex requires a dimension from 1 to
-# 4096 and a distance metric (euclidean or cosine). An index's ARN extends its bucket's, so
-# an index is in exactly one bucket.
+# 4096 and a distance metric (euclidean or cosine); an index missing either is a warning, as
+# for an MWAA environment's required role. An index's ARN extends its bucket's, so an index is
+# in exactly one bucket.
 :S3VectorIndexShape a sh:NodeShape ;
     sh:targetClass :S3VectorIndex ;
     sh:property [
@@ -530,6 +532,18 @@
         sh:maxInclusive 4096 ;
         sh:severity sh:Violation ;
         sh:message "An S3 vector index has one dimension, an integer from 1 to 4096." ;
+    ] ;
+    sh:property [
+        sh:path :vectorDimension ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "An S3 vector index has no dimension; CreateIndex requires one." ;
+    ] ;
+    sh:property [
+        sh:path :distanceMetric ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "An S3 vector index has no distance metric; CreateIndex requires one." ;
     ] ;
     sh:property [
         sh:path :distanceMetric ;

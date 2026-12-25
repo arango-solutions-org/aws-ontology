@@ -535,8 +535,8 @@ class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
 
 
 class TestSevenServiceShapesRejectBadData(ShapeCases):
-    """The S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms shapes
-    fire on bad data and accept good data.
+    """REQ-055: the S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms
+    shapes fire on bad data and accept good data.
 
     The snippets carry no ARNs, so valid cases are checked for this round's shapes only
     (AWSResourceShape reports a missing ARN as a Warning).
@@ -563,6 +563,18 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
         for node in ("Orphan", "Shared", "Big", "Zero", "Text"):
             with self.subTest(node=node):
                 self.assertTrue(self.fired(found, node, "Violation", "S3VectorIndexShape"))
+        self.assertFalse(self.from_shape(found, "Good", "S3VectorIndexShape"))
+
+    def test_vector_index_without_dimension_or_metric_warns(self):
+        found = self.results(
+            ":B a :S3VectorBucket ; :hasVectorIndex :Bare, :Good . "
+            ":Bare a :S3VectorIndex . "
+            ':Good a :S3VectorIndex ; :vectorDimension 1024 ; :distanceMetric "cosine" .'
+        )
+        # CreateIndex requires both, so a missing one is reported, but only as a warning.
+        self.assertIn(("Bare", "vectorDimension", "Warning", "S3VectorIndexShape"), found)
+        self.assertIn(("Bare", "distanceMetric", "Warning", "S3VectorIndexShape"), found)
+        self.assertFalse(self.fired(found, "Bare", "Violation", "S3VectorIndexShape"))
         self.assertFalse(self.from_shape(found, "Good", "S3VectorIndexShape"))
 
     def test_table_is_in_one_bucket_and_one_namespace(self):
@@ -732,7 +744,13 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
             '    "TR31_D0_SYMMETRIC_DATA_ENCRYPTION_KEY" . '
             ':Export a :PaymentCryptographyKey ; :isExportable "false" . '
             ":Rule a :CleanRoomsConfiguredTable ; :analysisRuleType 3 . "
-            ":Version a :MWAAEnvironment ; :airflowVersion 2.11 ."
+            ":Version a :MWAAEnvironment ; :airflowVersion 2.11 . "
+            ":Dims a :S3VectorIndex ; :vectorDimension 8, 16 . "
+            ':Format a :S3Table ; :tableFormat "ICEBERG", "DELTA" . '
+            ':Class a :MWAAEnvironment ; :environmentClass "mw1.small", "mw1.large" . '
+            ':IdType a :SESIdentity ; :sesIdentityType "DOMAIN", "EMAIL_ADDRESS" . '
+            ":Verified a :SESIdentity ; :sesVerificationStatus true . "
+            ':State a :PaymentCryptographyKey ; :paymentKeyState "CREATE_COMPLETE", "DELETE_PENDING" .'
         )
         expected = [
             ("Metric", "distanceMetric", "S3VectorIndexShape"),
@@ -742,6 +760,12 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
             ("Export", "isExportable", "PaymentCryptographyKeyShape"),
             ("Rule", "analysisRuleType", "CleanRoomsConfiguredTableShape"),
             ("Version", "airflowVersion", "MWAAEnvironmentShape"),
+            ("Dims", "vectorDimension", "S3VectorIndexShape"),
+            ("Format", "tableFormat", "S3TableShape"),
+            ("Class", "environmentClass", "MWAAEnvironmentShape"),
+            ("IdType", "sesIdentityType", "SESIdentityShape"),
+            ("Verified", "sesVerificationStatus", "SESIdentityShape"),
+            ("State", "paymentKeyState", "PaymentCryptographyKeyShape"),
         ]
         for node, prop, shape in expected:
             with self.subTest(node=node):
