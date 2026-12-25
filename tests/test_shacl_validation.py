@@ -565,6 +565,18 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
                 self.assertTrue(self.fired(found, node, "Violation", "S3VectorIndexShape"))
         self.assertFalse(self.from_shape(found, "Good", "S3VectorIndexShape"))
 
+    def test_vector_index_without_dimension_or_metric_warns(self):
+        found = self.results(
+            ":B a :S3VectorBucket ; :hasVectorIndex :Bare, :Good . "
+            ":Bare a :S3VectorIndex . "
+            ':Good a :S3VectorIndex ; :vectorDimension 1024 ; :distanceMetric "cosine" .'
+        )
+        # CreateIndex requires both, so a missing one is reported, but only as a warning.
+        self.assertIn(("Bare", "vectorDimension", "Warning", "S3VectorIndexShape"), found)
+        self.assertIn(("Bare", "distanceMetric", "Warning", "S3VectorIndexShape"), found)
+        self.assertFalse(self.fired(found, "Bare", "Violation", "S3VectorIndexShape"))
+        self.assertFalse(self.from_shape(found, "Good", "S3VectorIndexShape"))
+
     def test_table_is_in_one_bucket_and_one_namespace(self):
         found = self.results(
             ':Orphan a :S3Table ; :tableNamespace "sales" . '
