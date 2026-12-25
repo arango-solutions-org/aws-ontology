@@ -535,8 +535,8 @@ class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
 
 
 class TestSevenServiceShapesRejectBadData(ShapeCases):
-    """The S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms shapes
-    fire on bad data and accept good data.
+    """REQ-055: the S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms
+    shapes fire on bad data and accept good data.
 
     The snippets carry no ARNs, so valid cases are checked for this round's shapes only
     (AWSResourceShape reports a missing ARN as a Warning).
@@ -732,7 +732,13 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
             '    "TR31_D0_SYMMETRIC_DATA_ENCRYPTION_KEY" . '
             ':Export a :PaymentCryptographyKey ; :isExportable "false" . '
             ":Rule a :CleanRoomsConfiguredTable ; :analysisRuleType 3 . "
-            ":Version a :MWAAEnvironment ; :airflowVersion 2.11 ."
+            ":Version a :MWAAEnvironment ; :airflowVersion 2.11 . "
+            ":Dims a :S3VectorIndex ; :vectorDimension 8, 16 . "
+            ':Format a :S3Table ; :tableFormat "ICEBERG", "DELTA" . '
+            ':Class a :MWAAEnvironment ; :environmentClass "mw1.small", "mw1.large" . '
+            ':IdType a :SESIdentity ; :sesIdentityType "DOMAIN", "EMAIL_ADDRESS" . '
+            ":Verified a :SESIdentity ; :sesVerificationStatus true . "
+            ':State a :PaymentCryptographyKey ; :paymentKeyState "CREATE_COMPLETE", "DELETE_PENDING" .'
         )
         expected = [
             ("Metric", "distanceMetric", "S3VectorIndexShape"),
@@ -742,6 +748,12 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
             ("Export", "isExportable", "PaymentCryptographyKeyShape"),
             ("Rule", "analysisRuleType", "CleanRoomsConfiguredTableShape"),
             ("Version", "airflowVersion", "MWAAEnvironmentShape"),
+            ("Dims", "vectorDimension", "S3VectorIndexShape"),
+            ("Format", "tableFormat", "S3TableShape"),
+            ("Class", "environmentClass", "MWAAEnvironmentShape"),
+            ("IdType", "sesIdentityType", "SESIdentityShape"),
+            ("Verified", "sesVerificationStatus", "SESIdentityShape"),
+            ("State", "paymentKeyState", "PaymentCryptographyKeyShape"),
         ]
         for node, prop, shape in expected:
             with self.subTest(node=node):
