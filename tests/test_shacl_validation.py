@@ -532,3 +532,217 @@ class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
         found = self.results(analysis("Over", 101) + analysis("Max", 100))
         self.assertIn(("Over", "usesDataSet", "Violation", "QuickSightAnalysisShape"), found)
         self.assertFalse(self.violations(found, "Max"))
+
+
+class TestSevenServiceShapesRejectBadData(ShapeCases):
+    """The S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms shapes
+    fire on bad data and accept good data.
+
+    The snippets carry no ARNs, so valid cases are checked for this round's shapes only
+    (AWSResourceShape reports a missing ARN as a Warning).
+    """
+
+    def fired(self, found, node, severity, shape):
+        """Whether `shape` reported `node` at `severity` (any path, including inverse paths)."""
+        return any(r[0] == node and r[2] == severity and r[3] == shape for r in found)
+
+    def from_shape(self, found, node, shape):
+        return [r for r in found if r[0] == node and r[3] == shape]
+
+    def test_vector_index_is_in_one_bucket_with_a_dimension_from_1_to_4096(self):
+        found = self.results(
+            ":Orphan a :S3VectorIndex ; :vectorDimension 8 . "
+            ":Shared a :S3VectorIndex ; :vectorDimension 8 . "
+            ":B1 a :S3VectorBucket ; :hasVectorIndex :Shared, :Big, :Zero, :Text, :Good . "
+            ":B2 a :S3VectorBucket ; :hasVectorIndex :Shared . "
+            ":Big a :S3VectorIndex ; :vectorDimension 4097 . "
+            ":Zero a :S3VectorIndex ; :vectorDimension 0 . "
+            ':Text a :S3VectorIndex ; :vectorDimension "1024" . '
+            ':Good a :S3VectorIndex ; :vectorDimension 4096 ; :distanceMetric "cosine" .'
+        )
+        for node in ("Orphan", "Shared", "Big", "Zero", "Text"):
+            with self.subTest(node=node):
+                self.assertTrue(self.fired(found, node, "Violation", "S3VectorIndexShape"))
+        self.assertFalse(self.from_shape(found, "Good", "S3VectorIndexShape"))
+
+    def test_table_is_in_one_bucket_and_one_namespace(self):
+        found = self.results(
+            ':Orphan a :S3Table ; :tableNamespace "sales" . '
+            ':Shared a :S3Table ; :tableNamespace "sales" . '
+            ":B1 a :S3TableBucket ; :hasS3Table :Shared, :TwoNs, :NoNs, :Good . "
+            ":B2 a :S3TableBucket ; :hasS3Table :Shared . "
+            ':TwoNs a :S3Table ; :tableNamespace "sales", "finance" . '
+            ":NoNs a :S3Table . "
+            ':Good a :S3Table ; :tableNamespace "sales" ; :tableFormat "ICEBERG" .'
+        )
+        self.assertTrue(self.fired(found, "Orphan", "Violation", "S3TableShape"))
+        self.assertTrue(self.fired(found, "Shared", "Violation", "S3TableShape"))
+        self.assertIn(("TwoNs", "tableNamespace", "Violation", "S3TableShape"), found)
+        self.assertIn(("NoNs", "tableNamespace", "Warning", "S3TableShape"), found)
+        self.assertFalse(self.from_shape(found, "Good", "S3TableShape"))
+
+    def test_mwaa_environment_has_one_role_one_dag_bucket_and_one_vpc(self):
+        found = self.results(
+            ":Roles a :MWAAEnvironment ; :hasExecutionRole :R1, :R2 ; :readsDagsFrom :S1 . "
+            ":Bare a :MWAAEnvironment . "
+            ":Buckets a :MWAAEnvironment ; :hasExecutionRole :R1 ; :readsDagsFrom :S1, :S2 . "
+            ":Vpcs a :MWAAEnvironment ; :hasExecutionRole :R1 ; :readsDagsFrom :S1 ; "
+            "    :belongsToVPC :V1, :V2 . "
+            ":Good a :MWAAEnvironment ; :hasExecutionRole :R1 ; :readsDagsFrom :S1 ; "
+            "    :belongsToVPC :V1 . "
+            ":R1 a :IAMRole . :R2 a :IAMRole . :S1 a :S3Bucket . :S2 a :S3Bucket . "
+            ":V1 a :VPC . :V2 a :VPC ."
+        )
+        self.assertIn(("Roles", "hasExecutionRole", "Violation", "MWAAEnvironmentShape"), found)
+        self.assertIn(("Bare", "hasExecutionRole", "Warning", "MWAAEnvironmentShape"), found)
+        self.assertIn(("Bare", "readsDagsFrom", "Warning", "MWAAEnvironmentShape"), found)
+        self.assertIn(("Buckets", "readsDagsFrom", "Violation", "MWAAEnvironmentShape"), found)
+        self.assertIn(("Vpcs", "belongsToVPC", "Violation", "MWAAEnvironmentShape"), found)
+        self.assertFalse(self.from_shape(found, "Good", "MWAAEnvironmentShape"))
+
+    def test_ses_identity_has_at_most_one_default_configuration_set(self):
+        found = self.results(
+            ":Two a :SESIdentity ; :usesConfigurationSet :C1, :C2 . "
+            ":Good a :SESIdentity ; :usesConfigurationSet :C1 . "
+            ":C1 a :SESConfigurationSet . :C2 a :SESConfigurationSet ."
+        )
+        self.assertIn(("Two", "usesConfigurationSet", "Violation", "SESIdentityShape"), found)
+        self.assertFalse(self.from_shape(found, "Good", "SESIdentityShape"))
+
+    def test_payment_alias_points_to_at_most_one_key(self):
+        found = self.results(
+            ":Two a :PaymentCryptographyAlias ; :aliasForPaymentKey :K1, :K2 . "
+            ":Good a :PaymentCryptographyAlias ; :aliasForPaymentKey :K1 . "
+            # An alias with no key is allowed: the Alias object's KeyArn is optional.
+            ":Unset a :PaymentCryptographyAlias . "
+            ":K1 a :PaymentCryptographyKey . :K2 a :PaymentCryptographyKey ."
+        )
+        self.assertIn(
+            ("Two", "aliasForPaymentKey", "Violation", "PaymentCryptographyAliasShape"), found
+        )
+        for node in ("Good", "Unset"):
+            self.assertFalse(self.from_shape(found, node, "PaymentCryptographyAliasShape"))
+
+    def test_clean_rooms_parents_are_single(self):
+        found = self.results(
+            ":Loose a :CleanRoomsMembership . "
+            ":Both a :CleanRoomsMembership ; :memberOfCollaboration :C1, :C2 . "
+            ":GoodM a :CleanRoomsMembership ; :memberOfCollaboration :C1 . "
+            ":LooseT a :CleanRoomsAnalysisTemplate . "
+            ":GoodT a :CleanRoomsAnalysisTemplate ; :analysisTemplateOf :GoodM . "
+            ":BothT a :CleanRoomsAnalysisTemplate ; :analysisTemplateOf :GoodM, :Both . "
+            ":TwoTables a :CleanRoomsConfiguredTable ; :configuredFromTable :G1, :G2 . "
+            # A configured table over a Snowflake or Databricks table has no Glue table.
+            ":External a :CleanRoomsConfiguredTable . "
+            ":C1 a :CleanRoomsCollaboration . :C2 a :CleanRoomsCollaboration . "
+            ":G1 a :GlueTable . :G2 a :GlueTable ."
+        )
+        self.assertIn(
+            ("Loose", "memberOfCollaboration", "Violation", "CleanRoomsMembershipShape"), found
+        )
+        self.assertIn(
+            ("Both", "memberOfCollaboration", "Violation", "CleanRoomsMembershipShape"), found
+        )
+        self.assertIn(
+            ("LooseT", "analysisTemplateOf", "Violation", "CleanRoomsAnalysisTemplateShape"),
+            found,
+        )
+        self.assertIn(
+            ("BothT", "analysisTemplateOf", "Violation", "CleanRoomsAnalysisTemplateShape"),
+            found,
+        )
+        self.assertIn(
+            ("TwoTables", "configuredFromTable", "Violation", "CleanRoomsConfiguredTableShape"),
+            found,
+        )
+        self.assertFalse(self.from_shape(found, "GoodM", "CleanRoomsMembershipShape"))
+        self.assertFalse(self.from_shape(found, "GoodT", "CleanRoomsAnalysisTemplateShape"))
+        self.assertFalse(self.from_shape(found, "External", "CleanRoomsConfiguredTableShape"))
+
+    # (class, property, a known value, shape); each case also gets an unknown value.
+    ENUMERATIONS = [
+        ("S3VectorIndex", "distanceMetric", "euclidean", "S3VectorIndexShape"),
+        ("S3Table", "tableFormat", "ICEBERG", "S3TableShape"),
+        ("MWAAEnvironment", "webserverAccessMode", "PUBLIC_ONLY", "MWAAEnvironmentShape"),
+        ("IoTCertificate", "certificateStatus", "REVOKED", "IoTCertificateShape"),
+        ("SESIdentity", "sesIdentityType", "EMAIL_ADDRESS", "SESIdentityShape"),
+        ("SESIdentity", "sesVerificationStatus", "TEMPORARY_FAILURE", "SESIdentityShape"),
+        (
+            "PaymentCryptographyKey",
+            "paymentKeyState",
+            "DELETE_PENDING",
+            "PaymentCryptographyKeyShape",
+        ),
+        (
+            "CleanRoomsConfiguredTable",
+            "analysisRuleType",
+            "CUSTOM",
+            "CleanRoomsConfiguredTableShape",
+        ),
+    ]
+
+    def test_unknown_enumerated_values_warn_without_rejecting(self):
+        for cls, prop, _, shape in self.ENUMERATIONS:
+            with self.subTest(prop=prop):
+                found = self.results(f':X a :{cls} ; :{prop} "SOME_NEW_VALUE" .')
+                self.assertIn(("X", prop, "Warning", shape), found)
+                self.assertNotIn(("X", prop, "Violation", shape), found)
+
+    def test_every_known_enumerated_value_is_accepted(self):
+        known = {
+            "distanceMetric": ["cosine", "euclidean"],
+            "tableFormat": ["ICEBERG"],
+            "webserverAccessMode": ["PRIVATE_ONLY", "PUBLIC_ONLY", "PUBLIC_AND_PRIVATE"],
+            "certificateStatus": [
+                "ACTIVE",
+                "INACTIVE",
+                "REVOKED",
+                "PENDING_TRANSFER",
+                "REGISTER_INACTIVE",
+                "PENDING_ACTIVATION",
+            ],
+            "sesIdentityType": ["EMAIL_ADDRESS", "DOMAIN", "MANAGED_DOMAIN"],
+            "sesVerificationStatus": [
+                "PENDING",
+                "SUCCESS",
+                "FAILED",
+                "TEMPORARY_FAILURE",
+                "NOT_STARTED",
+            ],
+            "paymentKeyState": [
+                "CREATE_IN_PROGRESS",
+                "CREATE_COMPLETE",
+                "DELETE_PENDING",
+                "DELETE_COMPLETE",
+            ],
+            "analysisRuleType": ["AGGREGATION", "LIST", "CUSTOM"],
+        }
+        for cls, prop, _, shape in self.ENUMERATIONS:
+            for value in known[prop]:
+                with self.subTest(prop=prop, value=value):
+                    found = self.results(f':X a :{cls} ; :{prop} "{value}" .')
+                    self.assertFalse([r for r in found if r[1] == prop and r[3] == shape])
+
+    def test_enumerated_and_typed_values_are_single_and_typed(self):
+        found = self.results(
+            ':Metric a :S3VectorIndex ; :distanceMetric "cosine", "euclidean" . '
+            ":Mode a :MWAAEnvironment ; :webserverAccessMode 1 . "
+            ':Status a :IoTCertificate ; :certificateStatus "ACTIVE", "REVOKED" . '
+            ':Usage a :PaymentCryptographyKey ; :paymentKeyUsage "TR31_P0_PIN_ENCRYPTION_KEY", '
+            '    "TR31_D0_SYMMETRIC_DATA_ENCRYPTION_KEY" . '
+            ':Export a :PaymentCryptographyKey ; :isExportable "false" . '
+            ":Rule a :CleanRoomsConfiguredTable ; :analysisRuleType 3 . "
+            ":Version a :MWAAEnvironment ; :airflowVersion 2.11 ."
+        )
+        expected = [
+            ("Metric", "distanceMetric", "S3VectorIndexShape"),
+            ("Mode", "webserverAccessMode", "MWAAEnvironmentShape"),
+            ("Status", "certificateStatus", "IoTCertificateShape"),
+            ("Usage", "paymentKeyUsage", "PaymentCryptographyKeyShape"),
+            ("Export", "isExportable", "PaymentCryptographyKeyShape"),
+            ("Rule", "analysisRuleType", "CleanRoomsConfiguredTableShape"),
+            ("Version", "airflowVersion", "MWAAEnvironmentShape"),
+        ]
+        for node, prop, shape in expected:
+            with self.subTest(node=node):
+                self.assertIn((node, prop, "Violation", shape), found)

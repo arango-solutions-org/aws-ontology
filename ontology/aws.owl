@@ -211,6 +211,30 @@
     <rdfs:label>Bedrock Knowledge Base</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AIResource"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsAnalysisTemplate">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A Clean Rooms analysis template: a saved, parameterised query belonging to one membership. Its ARN extends the membership's ARN with /analysistemplate/&lt;id&gt;</rdfs:comment>
+    <rdfs:label>Clean Rooms Analysis Template</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AnalyticsResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsCollaboration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS Clean Rooms collaboration: a shared space where several AWS accounts analyse their combined data without sharing the underlying rows</rdfs:comment>
+    <rdfs:label>Clean Rooms Collaboration</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AnalyticsResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsConfiguredTable">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A Clean Rooms configured table: a reference to one table (in Glue, Athena, Snowflake or Databricks) plus the analysis rule limiting how collaborators may query it</rdfs:comment>
+    <rdfs:label>Clean Rooms Configured Table</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AnalyticsResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsMembership">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>One AWS account's membership in a Clean Rooms collaboration. The tables and analysis templates the account brings to the collaboration belong to its membership</rdfs:comment>
+    <rdfs:label>Clean Rooms Membership</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AnalyticsResource"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CloudFormationChangeSet">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A CloudFormation change set previewing proposed changes to a stack before they are executed</rdfs:comment>
@@ -804,6 +828,30 @@
     <rdfs:label>Internet Gateway</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NetworkingResource"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IoTCertificate">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS IoT X.509 device certificate. The IoT policies attached to it decide what a device presenting it may do</rdfs:comment>
+    <rdfs:label>IoT Certificate</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IoTPolicy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS IoT policy: a JSON document of iot: permissions, attached to certificates or thing groups rather than to IAM principals</rdfs:comment>
+    <rdfs:label>IoT Policy</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IoTThing">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS IoT thing: the registry record for a device, which authenticates with the X.509 certificates attached to it</rdfs:comment>
+    <rdfs:label>IoT Thing</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#ComputeResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IoTTopicRule">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS IoT topic rule: a SQL statement over MQTT messages and up to 10 actions that send matching messages to other AWS services. Most actions run as an IAM role named in the action; Lambda actions do not</rdfs:comment>
+    <rdfs:label>IoT Topic Rule</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IntegrationResource"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#KMSAlias">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>An alias for a KMS key</rdfs:comment>
@@ -845,6 +893,12 @@
     <rdfs:comment>An Amazon Managed Streaming for Apache Kafka (MSK) cluster, provisioned or serverless</rdfs:comment>
     <rdfs:label>MSK Cluster</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AnalyticsResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#MWAAEnvironment">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Amazon Managed Workflows for Apache Airflow environment. CreateEnvironment requires an execution role, the S3 bucket its DAGs are read from, and a network configuration of two subnets and one to five security groups</rdfs:comment>
+    <rdfs:label>MWAA Environment</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IntegrationResource"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#ManagedPolicy">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -945,6 +999,18 @@
     <rdfs:comment>A container within an AWS Organization used to group accounts for policy application</rdfs:comment>
     <rdfs:label>Organizational Unit</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IdentityResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyAlias">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A friendly name (alias/...) for an AWS Payment Cryptography key. An alias points to at most one key at a time; a key can have several aliases</rdfs:comment>
+    <rdfs:label>Payment Cryptography Alias</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyKey">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS Payment Cryptography key, used for payment operations such as PIN and card verification. Its TR-31 key usage and whether it can be exported are fixed when it is created</rdfs:comment>
+    <rdfs:label>Payment Cryptography Key</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#PermissionSet">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -1078,6 +1144,42 @@
     <rdfs:comment>An object stored in an S3 bucket</rdfs:comment>
     <rdfs:label>S3 Object</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#S3Table">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Apache Iceberg table in an S3 table bucket. It belongs to one namespace, which has no ARN of its own, and its ARN extends its bucket's ARN with /table/&lt;id&gt;</rdfs:comment>
+    <rdfs:label>S3 Table</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#S3TableBucket">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Amazon S3 table bucket: storage for tabular data as Apache Iceberg tables, grouped into namespaces</rdfs:comment>
+    <rdfs:label>S3 Table Bucket</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#S3VectorBucket">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Amazon S3 vector bucket: storage for vector embeddings, organised into vector indexes and encrypted with SSE-S3 or a KMS key</rdfs:comment>
+    <rdfs:label>S3 Vector Bucket</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#S3VectorIndex">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A vector index in an S3 vector bucket: vectors of one dimension, compared with one distance metric. Its ARN extends its bucket's ARN with /index/&lt;name&gt;</rdfs:comment>
+    <rdfs:label>S3 Vector Index</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#SESConfigurationSet">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Amazon SES configuration set: rules applied to email sent with it, including event destinations (SNS, Firehose, EventBridge, CloudWatch, Pinpoint) that receive sending events</rdfs:comment>
+    <rdfs:label>SES Configuration Set</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IntegrationResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#SESIdentity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An Amazon SES email identity: a domain or email address that mail can be sent from once verified. Identity policies on it can let other accounts send as it</rdfs:comment>
+    <rdfs:label>SES Identity</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IntegrationResource"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#SNSSubscription">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -1311,6 +1413,20 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#GuardDutyFinding"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#contains"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#airflowVersion">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The Apache Airflow version an MWAA environment runs (e.g. 2.11.0)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#MWAAEnvironment"/>
+    <rdfs:label>Airflow version</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#aliasForPaymentKey">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates a Payment Cryptography alias to the key it currently points to (distinct from targetKeyId, which relates a KMS alias to a KMS key)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyAlias"/>
+    <rdfs:label>alias for payment key</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyKey"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#aliasName">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>The name of a KMS key alias</rdfs:comment>
@@ -1324,6 +1440,21 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
     <rdfs:label>allocates cost to</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#analysisRuleType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The kind of analysis rule on a Clean Rooms configured table: AGGREGATION, LIST or CUSTOM</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsConfiguredTable"/>
+    <rdfs:label>analysis rule type</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#analysisTemplateOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates a Clean Rooms analysis template to the one membership it belongs to</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsAnalysisTemplate"/>
+    <rdfs:label>analysis template of</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsMembership"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#dependsOn"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#analyzerType">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
@@ -1406,6 +1537,13 @@
     <rdfs:label>associated with gateway</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#DirectConnectGateway"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#dependsOn"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#associatedWithMembership">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates a Clean Rooms configured table to a membership it is associated with, which makes the table available in that membership's collaboration (a configured table association, which also names the IAM role Clean Rooms uses to read the table)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsConfiguredTable"/>
+    <rdfs:label>associated with membership</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsMembership"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#attachedTo">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
@@ -1582,6 +1720,13 @@
     <rdfs:label>can write</rdfs:label>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#hasEffectiveAccess"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#certificateStatus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The status of an IoT certificate: ACTIVE, INACTIVE, REVOKED, PENDING_TRANSFER, REGISTER_INACTIVE or PENDING_ACTIVATION. Only an ACTIVE certificate can connect</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTCertificate"/>
+    <rdfs:label>certificate status</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#certificateType">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>How an ACM certificate was obtained: AMAZON_ISSUED, PRIVATE (issued by AWS Private CA) or IMPORTED</rdfs:comment>
@@ -1639,6 +1784,14 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
     <rdfs:label>complies with</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#configuredFromTable">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates a Clean Rooms configured table to the Glue Data Catalog table it references (a Glue table reference, or an Athena one whose catalog is Glue). Snowflake and Databricks tables are outside AWS and not modelled</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsConfiguredTable"/>
+    <rdfs:label>configured from table</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#GlueTable"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#dependsOn"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#connectionBandwidth">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
@@ -1850,6 +2003,13 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#GlueTable"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#manages"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#distanceMetric">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>How an S3 vector index compares vectors: cosine or euclidean</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3VectorIndex"/>
+    <rdfs:label>distance metric</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#distributionId">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>CloudFront distribution identifier</rdfs:comment>
@@ -1953,6 +2113,13 @@
     <rdfs:comment>Environment classification (dev, test, staging, production)</rdfs:comment>
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
     <rdfs:label>environment</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#environmentClass">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The size of an MWAA environment (e.g. mw1.small, mw1.large)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#MWAAEnvironment"/>
+    <rdfs:label>environment class</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#evaluatesComplianceOf">
@@ -2127,6 +2294,14 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#ConfigRule"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#contains"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasDeviceCertificate">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an IoT thing to a certificate attached to it as a principal (AttachThingPrincipal)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTThing"/>
+    <rdfs:label>has device certificate</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTCertificate"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasEffect">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Relates policy statements to their effects</rdfs:comment>
@@ -2194,6 +2369,13 @@
     <rdfs:label>has instance profile</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IAMInstanceProfile"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#attachedTo"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasIoTPolicy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an IoT certificate to an IoT policy attached to it (AttachPolicy). Distinct from hasPolicy, whose range is IAM policies</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTCertificate"/>
+    <rdfs:label>has IoT policy</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTPolicy"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasMember">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
@@ -2313,6 +2495,14 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#WAFRuleGroup"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasS3Table">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an S3 table bucket to a table in it (distinct from hasTable, which relates a Glue database to its tables)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3TableBucket"/>
+    <rdfs:label>has S3 table</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3Table"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#contains"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasSecurityGroupRule">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Relates an EC2 security group to an inbound or outbound rule it contains</rdfs:comment>
@@ -2429,6 +2619,14 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CognitoUserPool"/>
     <rdfs:label>has user pool client</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CognitoUserPoolClient"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#contains"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasVectorIndex">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an S3 vector bucket to a vector index in it</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3VectorBucket"/>
+    <rdfs:label>has vector index</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3VectorIndex"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#contains"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasVirtualInterface">
@@ -2568,6 +2766,13 @@
     <rdfs:label>is default</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#boolean"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#isExportable">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Whether a Payment Cryptography key can be exported from the service; fixed when the key is created</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyKey"/>
+    <rdfs:label>is exportable</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#boolean"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#isPubliclyAccessible">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>Whether the resource can be reached from the internet or by principals outside the account, e.g. an RDS instance with PubliclyAccessible set, an EC2 instance with a public IP in a public subnet, or an S3 bucket shared publicly (as reported by IAM Access Analyzer). See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html</rdfs:comment>
@@ -2696,6 +2901,14 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IAMUser"/>
     <rdfs:label>member of</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IAMGroup"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#memberOfCollaboration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates a Clean Rooms membership to the one collaboration it belongs to</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsMembership"/>
+    <rdfs:label>member of collaboration</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsCollaboration"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#dependsOn"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#memory">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
@@ -2839,6 +3052,20 @@
     <rdfs:label>path</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#paymentKeyState">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The lifecycle state of a Payment Cryptography key: CREATE_IN_PROGRESS, CREATE_COMPLETE, DELETE_PENDING or DELETE_COMPLETE</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyKey"/>
+    <rdfs:label>payment key state</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#paymentKeyUsage">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The TR-31 usage of a Payment Cryptography key (e.g. TR31_P0_PIN_ENCRYPTION_KEY). Distinct from keyUsage, which is for KMS keys</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PaymentCryptographyKey"/>
+    <rdfs:label>payment key usage</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#peersWithTransitGateway">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Relates a Cloud WAN core network to a Transit Gateway it has a peering with</rdfs:comment>
@@ -2971,6 +3198,14 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SQSQueue"/>
     <rdfs:label>queue type</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#readsDagsFrom">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an MWAA environment to the S3 bucket its DAGs, plugins and requirements are read from (SourceBucketArn)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#MWAAEnvironment"/>
+    <rdfs:label>reads DAGs from</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3Bucket"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#readsFromTable">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
@@ -3122,6 +3357,13 @@
     <rdfs:label>routes event to</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#routesMessagesTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an IoT topic rule to an AWS resource one of its actions sends messages to (a Lambda function, SNS topic, SQS queue, Kinesis stream, S3 bucket, ...). The counterpart of routesEventTo for EventBridge</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IoTTopicRule"/>
+    <rdfs:label>routes messages to</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#routesTrafficThrough">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Indicates traffic routing relationships</rdfs:comment>
@@ -3219,6 +3461,20 @@
     <rdfs:comment>Name of AWS service for VPC endpoint</rdfs:comment>
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#VPCEndpoint"/>
     <rdfs:label>service name</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#sesIdentityType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>What an SES identity is: EMAIL_ADDRESS, DOMAIN or MANAGED_DOMAIN</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SESIdentity"/>
+    <rdfs:label>SES identity type</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#sesVerificationStatus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Whether SES has verified an identity: PENDING, SUCCESS, FAILED, TEMPORARY_FAILURE or NOT_STARTED</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SESIdentity"/>
+    <rdfs:label>SES verification status</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#shardCount">
@@ -3348,11 +3604,25 @@
     <rdfs:label>succeeds</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#tableFormat">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The open table format of an S3 table; ICEBERG is the only value the API lists</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3Table"/>
+    <rdfs:label>table format</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#tableName">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>DynamoDB table name</rdfs:comment>
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#DynamoDBTable"/>
     <rdfs:label>table name</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#tableNamespace">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The namespace an S3 table belongs to within its table bucket. Every table belongs to exactly one</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3Table"/>
+    <rdfs:label>table namespace</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#tagKey">
@@ -3464,6 +3734,14 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#ACMCertificate"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#usesConfigurationSet">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an SES identity to its default configuration set, used when a message names none (at most one)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SESIdentity"/>
+    <rdfs:label>uses configuration set</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SESConfigurationSet"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#usesContainerImage">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Relates container services to their container images</rdfs:comment>
@@ -3502,6 +3780,13 @@
     <rdfs:label>uses knowledge base</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#BedrockKnowledgeBase"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#uses"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#vectorDimension">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The number of values in each vector of an S3 vector index (CreateIndex dimension, 1 to 4096)</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#S3VectorIndex"/>
+    <rdfs:label>vector dimension</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#verificationMethod">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AnnotationProperty"/>
@@ -3548,6 +3833,13 @@
     <rdfs:comment>Type of VPC endpoint (Gateway/Interface)</rdfs:comment>
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#VPCEndpoint"/>
     <rdfs:label>VPC endpoint type</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#webserverAccessMode">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Who can reach an MWAA environment's Airflow web server: PRIVATE_ONLY (from inside the VPC), PUBLIC_ONLY (from the internet) or PUBLIC_AND_PRIVATE</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#MWAAEnvironment"/>
+    <rdfs:label>web server access mode</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
   <rdf:Description rdf:nodeID="cb16d6b241570660007249e68b2142923bc733a5b6c2d2fb2fbdcf63fb3689fd464">

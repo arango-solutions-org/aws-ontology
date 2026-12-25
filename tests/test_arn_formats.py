@@ -320,6 +320,48 @@ ARN_FORMATS = {
     "SageMakerTrainingJob": (
         "arn:${Partition}:sagemaker:${Region}:${Account}:training-job/${TrainingJobName}",
     ),
+    # S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment Cryptography and Clean Rooms
+    # (read 2026-12-25 from list_amazons3vectors, list_amazons3tables,
+    # list_amazonmanagedworkflowsforapacheairflow, list_awsiot, list_amazonsimpleemailservicev2,
+    # list_payment-cryptography and list_cleanrooms)
+    "S3VectorBucket": ("arn:${Partition}:s3vectors:${Region}:${Account}:bucket/${BucketName}",),
+    "S3VectorIndex": (
+        "arn:${Partition}:s3vectors:${Region}:${Account}:bucket/${BucketName}/index/${IndexName}",
+    ),
+    "S3TableBucket": ("arn:${Partition}:s3tables:${Region}:${Account}:bucket/${TableBucketName}",),
+    "S3Table": (
+        "arn:${Partition}:s3tables:${Region}:${Account}:bucket/${TableBucketName}/table/${TableID}",
+    ),
+    "MWAAEnvironment": (
+        "arn:${Partition}:airflow:${Region}:${Account}:environment/${EnvironmentName}",
+    ),
+    "IoTThing": ("arn:${Partition}:iot:${Region}:${Account}:thing/${ThingName}",),
+    "IoTCertificate": ("arn:${Partition}:iot:${Region}:${Account}:cert/${Certificate}",),
+    "IoTPolicy": ("arn:${Partition}:iot:${Region}:${Account}:policy/${PolicyName}",),
+    "IoTTopicRule": ("arn:${Partition}:iot:${Region}:${Account}:rule/${RuleName}",),
+    "SESIdentity": ("arn:${Partition}:ses:${Region}:${Account}:identity/${IdentityName}",),
+    "SESConfigurationSet": (
+        "arn:${Partition}:ses:${Region}:${Account}:configuration-set/${ConfigurationSetName}",
+    ),
+    "PaymentCryptographyKey": (
+        "arn:${Partition}:payment-cryptography:${Region}:${Account}:key/${KeyId}",
+    ),
+    "PaymentCryptographyAlias": (
+        "arn:${Partition}:payment-cryptography:${Region}:${Account}:alias/${Alias}",
+    ),
+    "CleanRoomsCollaboration": (
+        "arn:${Partition}:cleanrooms:${Region}:${Account}:collaboration/${CollaborationId}",
+    ),
+    "CleanRoomsMembership": (
+        "arn:${Partition}:cleanrooms:${Region}:${Account}:membership/${MembershipId}",
+    ),
+    "CleanRoomsConfiguredTable": (
+        "arn:${Partition}:cleanrooms:${Region}:${Account}:configuredtable/${ConfiguredTableId}",
+    ),
+    "CleanRoomsAnalysisTemplate": (
+        "arn:${Partition}:cleanrooms:${Region}:${Account}:membership/${MembershipId}"
+        "/analysistemplate/${AnalysisTemplateId}",
+    ),
 }
 
 # Placeholders with a known shape. Any other placeholder is exactly one segment: no "/" or ":".

@@ -67,6 +67,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project, and a QuickSight dashboard reads the clickstream data through the existing Athena
   workgroup. Counts: 188 classes, 181 object properties, 137 datatype properties, 2,564 triples,
   242 examples.
+- **S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment Cryptography and Clean Rooms**
+  (shortlisted from the coverage monitor's proposals in #40). 17 classes, each with an ARN
+  template read verbatim from the Service Authorization Reference:
+  - Storage: `S3VectorBucket`, `S3VectorIndex`, `S3TableBucket`, `S3Table`.
+  - Integration: `MWAAEnvironment`, `IoTTopicRule`, `SESIdentity`, `SESConfigurationSet`.
+  - Compute: `IoTThing`. Security: `IoTCertificate`, `IoTPolicy`, `PaymentCryptographyKey`,
+    `PaymentCryptographyAlias`.
+  - Analytics: `CleanRoomsCollaboration`, `CleanRoomsMembership`, `CleanRoomsConfiguredTable`,
+    `CleanRoomsAnalysisTemplate`.
+
+  New relationships: `hasVectorIndex`, `hasS3Table`, `readsDagsFrom`, `hasDeviceCertificate`,
+  `hasIoTPolicy`, `routesMessagesTo`, `usesConfigurationSet`, `aliasForPaymentKey`,
+  `memberOfCollaboration`, `configuredFromTable`, `associatedWithMembership` and
+  `analysisTemplateOf`. Existing properties cover the rest: an Airflow environment's execution
+  role, VPC and security group, a topic rule's role, encryption with a KMS key, an SES
+  configuration set's SNS destination, and a knowledge base's vector store.
+  SHACL shapes follow the API references:
+  - A vector index is in exactly one bucket and has a dimension from 1 to 4096. A table is in
+    exactly one table bucket and one namespace (a warning when it has none).
+  - An Airflow environment has one execution role and one DAG bucket (warnings when missing,
+    since AWS requires both) and at most one VPC.
+  - An SES identity has at most one default configuration set, and a Payment Cryptography
+    alias points to at most one key.
+  - A Clean Rooms membership belongs to exactly one collaboration and an analysis template to
+    exactly one membership. A configured table references at most one Glue table, and may have
+    none, because it can point at Snowflake or Databricks instead.
+  - Distance metric, table format, web server access mode, certificate status, SES identity
+    type and verification status, payment key state and analysis rule type are checked against
+    their known values, as warnings.
+
+  Vector indexes, tables and analysis templates have ARNs that extend their parent's, and the
+  child-ARN test now covers them. The examples connect to existing ones: a second knowledge base
+  stores its vectors in an S3 vector index encrypted with the application data key, the Airflow
+  environment runs in the production VPC, and a Clean Rooms configured table shares the
+  clickstream Glue table. Counts: 205 classes, 193 object properties, 151 datatype properties,
+  2,770 triples, 266 examples.
 - **PRD v2.8**: §3 Scope lists AWS CodeBuild and Amazon QuickSight. New REQ-050 (the seven
   classes, each with an example), REQ-051 (their relationships' domains, ranges and parents) and
   REQ-052 (the SHACL rules, with out-of-list status, report-type and import-mode values reported

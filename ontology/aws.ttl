@@ -3082,6 +3082,269 @@
     rdfs:domain :QuickSightDataSource ;
     rdfs:range xsd:string .
 
+### Amazon S3 Vectors
+
+:S3VectorBucket a owl:Class ;
+    rdfs:label "S3 Vector Bucket" ;
+    rdfs:comment "An Amazon S3 vector bucket: storage for vector embeddings, organised into vector indexes and encrypted with SSE-S3 or a KMS key" ;
+    rdfs:subClassOf :StorageResource .
+
+:S3VectorIndex a owl:Class ;
+    rdfs:label "S3 Vector Index" ;
+    rdfs:comment "A vector index in an S3 vector bucket: vectors of one dimension, compared with one distance metric. Its ARN extends its bucket's ARN with /index/<name>" ;
+    rdfs:subClassOf :StorageResource .
+
+:hasVectorIndex a owl:ObjectProperty ;
+    rdfs:label "has vector index" ;
+    rdfs:comment "Relates an S3 vector bucket to a vector index in it" ;
+    rdfs:subPropertyOf :contains ;
+    rdfs:domain :S3VectorBucket ;
+    rdfs:range :S3VectorIndex .
+
+:vectorDimension a owl:DatatypeProperty ;
+    rdfs:label "vector dimension" ;
+    rdfs:comment "The number of values in each vector of an S3 vector index (CreateIndex dimension, 1 to 4096)" ;
+    rdfs:domain :S3VectorIndex ;
+    rdfs:range xsd:integer .
+
+:distanceMetric a owl:DatatypeProperty ;
+    rdfs:label "distance metric" ;
+    rdfs:comment "How an S3 vector index compares vectors: cosine or euclidean" ;
+    rdfs:domain :S3VectorIndex ;
+    rdfs:range xsd:string .
+
+### Amazon S3 Tables
+
+:S3TableBucket a owl:Class ;
+    rdfs:label "S3 Table Bucket" ;
+    rdfs:comment "An Amazon S3 table bucket: storage for tabular data as Apache Iceberg tables, grouped into namespaces" ;
+    rdfs:subClassOf :StorageResource .
+
+:S3Table a owl:Class ;
+    rdfs:label "S3 Table" ;
+    rdfs:comment "An Apache Iceberg table in an S3 table bucket. It belongs to one namespace, which has no ARN of its own, and its ARN extends its bucket's ARN with /table/<id>" ;
+    rdfs:subClassOf :StorageResource .
+
+:hasS3Table a owl:ObjectProperty ;
+    rdfs:label "has S3 table" ;
+    rdfs:comment "Relates an S3 table bucket to a table in it (distinct from hasTable, which relates a Glue database to its tables)" ;
+    rdfs:subPropertyOf :contains ;
+    rdfs:domain :S3TableBucket ;
+    rdfs:range :S3Table .
+
+:tableNamespace a owl:DatatypeProperty ;
+    rdfs:label "table namespace" ;
+    rdfs:comment "The namespace an S3 table belongs to within its table bucket. Every table belongs to exactly one" ;
+    rdfs:domain :S3Table ;
+    rdfs:range xsd:string .
+
+:tableFormat a owl:DatatypeProperty ;
+    rdfs:label "table format" ;
+    rdfs:comment "The open table format of an S3 table; ICEBERG is the only value the API lists" ;
+    rdfs:domain :S3Table ;
+    rdfs:range xsd:string .
+
+### Amazon Managed Workflows for Apache Airflow (MWAA)
+
+:MWAAEnvironment a owl:Class ;
+    rdfs:label "MWAA Environment" ;
+    rdfs:comment "An Amazon Managed Workflows for Apache Airflow environment. CreateEnvironment requires an execution role, the S3 bucket its DAGs are read from, and a network configuration of two subnets and one to five security groups" ;
+    rdfs:subClassOf :IntegrationResource .
+
+:readsDagsFrom a owl:ObjectProperty ;
+    rdfs:label "reads DAGs from" ;
+    rdfs:comment "Relates an MWAA environment to the S3 bucket its DAGs, plugins and requirements are read from (SourceBucketArn)" ;
+    rdfs:subPropertyOf :uses ;
+    rdfs:domain :MWAAEnvironment ;
+    rdfs:range :S3Bucket .
+
+:airflowVersion a owl:DatatypeProperty ;
+    rdfs:label "Airflow version" ;
+    rdfs:comment "The Apache Airflow version an MWAA environment runs (e.g. 2.11.0)" ;
+    rdfs:domain :MWAAEnvironment ;
+    rdfs:range xsd:string .
+
+:environmentClass a owl:DatatypeProperty ;
+    rdfs:label "environment class" ;
+    rdfs:comment "The size of an MWAA environment (e.g. mw1.small, mw1.large)" ;
+    rdfs:domain :MWAAEnvironment ;
+    rdfs:range xsd:string .
+
+:webserverAccessMode a owl:DatatypeProperty ;
+    rdfs:label "web server access mode" ;
+    rdfs:comment "Who can reach an MWAA environment's Airflow web server: PRIVATE_ONLY (from inside the VPC), PUBLIC_ONLY (from the internet) or PUBLIC_AND_PRIVATE" ;
+    rdfs:domain :MWAAEnvironment ;
+    rdfs:range xsd:string .
+
+### AWS IoT Core
+
+:IoTThing a owl:Class ;
+    rdfs:label "IoT Thing" ;
+    rdfs:comment "An AWS IoT thing: the registry record for a device, which authenticates with the X.509 certificates attached to it" ;
+    rdfs:subClassOf :ComputeResource .
+
+:IoTCertificate a owl:Class ;
+    rdfs:label "IoT Certificate" ;
+    rdfs:comment "An AWS IoT X.509 device certificate. The IoT policies attached to it decide what a device presenting it may do" ;
+    rdfs:subClassOf :SecurityResource .
+
+:IoTPolicy a owl:Class ;
+    rdfs:label "IoT Policy" ;
+    rdfs:comment "An AWS IoT policy: a JSON document of iot: permissions, attached to certificates or thing groups rather than to IAM principals" ;
+    rdfs:subClassOf :SecurityResource .
+
+:IoTTopicRule a owl:Class ;
+    rdfs:label "IoT Topic Rule" ;
+    rdfs:comment "An AWS IoT topic rule: a SQL statement over MQTT messages and up to 10 actions that send matching messages to other AWS services. Most actions run as an IAM role named in the action; Lambda actions do not" ;
+    rdfs:subClassOf :IntegrationResource .
+
+:hasDeviceCertificate a owl:ObjectProperty ;
+    rdfs:label "has device certificate" ;
+    rdfs:comment "Relates an IoT thing to a certificate attached to it as a principal (AttachThingPrincipal)" ;
+    rdfs:subPropertyOf :uses ;
+    rdfs:domain :IoTThing ;
+    rdfs:range :IoTCertificate .
+
+:hasIoTPolicy a owl:ObjectProperty ;
+    rdfs:label "has IoT policy" ;
+    rdfs:comment "Relates an IoT certificate to an IoT policy attached to it (AttachPolicy). Distinct from hasPolicy, whose range is IAM policies" ;
+    rdfs:domain :IoTCertificate ;
+    rdfs:range :IoTPolicy .
+
+:routesMessagesTo a owl:ObjectProperty ;
+    rdfs:label "routes messages to" ;
+    rdfs:comment "Relates an IoT topic rule to an AWS resource one of its actions sends messages to (a Lambda function, SNS topic, SQS queue, Kinesis stream, S3 bucket, ...). The counterpart of routesEventTo for EventBridge" ;
+    rdfs:domain :IoTTopicRule ;
+    rdfs:range :AWSResource .
+
+:certificateStatus a owl:DatatypeProperty ;
+    rdfs:label "certificate status" ;
+    rdfs:comment "The status of an IoT certificate: ACTIVE, INACTIVE, REVOKED, PENDING_TRANSFER, REGISTER_INACTIVE or PENDING_ACTIVATION. Only an ACTIVE certificate can connect" ;
+    rdfs:domain :IoTCertificate ;
+    rdfs:range xsd:string .
+
+### Amazon Simple Email Service (SES)
+
+:SESIdentity a owl:Class ;
+    rdfs:label "SES Identity" ;
+    rdfs:comment "An Amazon SES email identity: a domain or email address that mail can be sent from once verified. Identity policies on it can let other accounts send as it" ;
+    rdfs:subClassOf :IntegrationResource .
+
+:SESConfigurationSet a owl:Class ;
+    rdfs:label "SES Configuration Set" ;
+    rdfs:comment "An Amazon SES configuration set: rules applied to email sent with it, including event destinations (SNS, Firehose, EventBridge, CloudWatch, Pinpoint) that receive sending events" ;
+    rdfs:subClassOf :IntegrationResource .
+
+:usesConfigurationSet a owl:ObjectProperty ;
+    rdfs:label "uses configuration set" ;
+    rdfs:comment "Relates an SES identity to its default configuration set, used when a message names none (at most one)" ;
+    rdfs:subPropertyOf :uses ;
+    rdfs:domain :SESIdentity ;
+    rdfs:range :SESConfigurationSet .
+
+:sesIdentityType a owl:DatatypeProperty ;
+    rdfs:label "SES identity type" ;
+    rdfs:comment "What an SES identity is: EMAIL_ADDRESS, DOMAIN or MANAGED_DOMAIN" ;
+    rdfs:domain :SESIdentity ;
+    rdfs:range xsd:string .
+
+:sesVerificationStatus a owl:DatatypeProperty ;
+    rdfs:label "SES verification status" ;
+    rdfs:comment "Whether SES has verified an identity: PENDING, SUCCESS, FAILED, TEMPORARY_FAILURE or NOT_STARTED" ;
+    rdfs:domain :SESIdentity ;
+    rdfs:range xsd:string .
+
+### AWS Payment Cryptography
+
+:PaymentCryptographyKey a owl:Class ;
+    rdfs:label "Payment Cryptography Key" ;
+    rdfs:comment "An AWS Payment Cryptography key, used for payment operations such as PIN and card verification. Its TR-31 key usage and whether it can be exported are fixed when it is created" ;
+    rdfs:subClassOf :SecurityResource .
+
+:PaymentCryptographyAlias a owl:Class ;
+    rdfs:label "Payment Cryptography Alias" ;
+    rdfs:comment "A friendly name (alias/...) for an AWS Payment Cryptography key. An alias points to at most one key at a time; a key can have several aliases" ;
+    rdfs:subClassOf :SecurityResource .
+
+:aliasForPaymentKey a owl:ObjectProperty ;
+    rdfs:label "alias for payment key" ;
+    rdfs:comment "Relates a Payment Cryptography alias to the key it currently points to (distinct from targetKeyId, which relates a KMS alias to a KMS key)" ;
+    rdfs:domain :PaymentCryptographyAlias ;
+    rdfs:range :PaymentCryptographyKey .
+
+:paymentKeyState a owl:DatatypeProperty ;
+    rdfs:label "payment key state" ;
+    rdfs:comment "The lifecycle state of a Payment Cryptography key: CREATE_IN_PROGRESS, CREATE_COMPLETE, DELETE_PENDING or DELETE_COMPLETE" ;
+    rdfs:domain :PaymentCryptographyKey ;
+    rdfs:range xsd:string .
+
+:paymentKeyUsage a owl:DatatypeProperty ;
+    rdfs:label "payment key usage" ;
+    rdfs:comment "The TR-31 usage of a Payment Cryptography key (e.g. TR31_P0_PIN_ENCRYPTION_KEY). Distinct from keyUsage, which is for KMS keys" ;
+    rdfs:domain :PaymentCryptographyKey ;
+    rdfs:range xsd:string .
+
+:isExportable a owl:DatatypeProperty ;
+    rdfs:label "is exportable" ;
+    rdfs:comment "Whether a Payment Cryptography key can be exported from the service; fixed when the key is created" ;
+    rdfs:domain :PaymentCryptographyKey ;
+    rdfs:range xsd:boolean .
+
+### AWS Clean Rooms
+
+:CleanRoomsCollaboration a owl:Class ;
+    rdfs:label "Clean Rooms Collaboration" ;
+    rdfs:comment "An AWS Clean Rooms collaboration: a shared space where several AWS accounts analyse their combined data without sharing the underlying rows" ;
+    rdfs:subClassOf :AnalyticsResource .
+
+:CleanRoomsMembership a owl:Class ;
+    rdfs:label "Clean Rooms Membership" ;
+    rdfs:comment "One AWS account's membership in a Clean Rooms collaboration. The tables and analysis templates the account brings to the collaboration belong to its membership" ;
+    rdfs:subClassOf :AnalyticsResource .
+
+:CleanRoomsConfiguredTable a owl:Class ;
+    rdfs:label "Clean Rooms Configured Table" ;
+    rdfs:comment "A Clean Rooms configured table: a reference to one table (in Glue, Athena, Snowflake or Databricks) plus the analysis rule limiting how collaborators may query it" ;
+    rdfs:subClassOf :AnalyticsResource .
+
+:CleanRoomsAnalysisTemplate a owl:Class ;
+    rdfs:label "Clean Rooms Analysis Template" ;
+    rdfs:comment "A Clean Rooms analysis template: a saved, parameterised query belonging to one membership. Its ARN extends the membership's ARN with /analysistemplate/<id>" ;
+    rdfs:subClassOf :AnalyticsResource .
+
+:memberOfCollaboration a owl:ObjectProperty ;
+    rdfs:label "member of collaboration" ;
+    rdfs:comment "Relates a Clean Rooms membership to the one collaboration it belongs to" ;
+    rdfs:subPropertyOf :dependsOn ;
+    rdfs:domain :CleanRoomsMembership ;
+    rdfs:range :CleanRoomsCollaboration .
+
+:configuredFromTable a owl:ObjectProperty ;
+    rdfs:label "configured from table" ;
+    rdfs:comment "Relates a Clean Rooms configured table to the Glue Data Catalog table it references (a Glue table reference, or an Athena one whose catalog is Glue). Snowflake and Databricks tables are outside AWS and not modelled" ;
+    rdfs:subPropertyOf :dependsOn ;
+    rdfs:domain :CleanRoomsConfiguredTable ;
+    rdfs:range :GlueTable .
+
+:associatedWithMembership a owl:ObjectProperty ;
+    rdfs:label "associated with membership" ;
+    rdfs:comment "Relates a Clean Rooms configured table to a membership it is associated with, which makes the table available in that membership's collaboration (a configured table association, which also names the IAM role Clean Rooms uses to read the table)" ;
+    rdfs:domain :CleanRoomsConfiguredTable ;
+    rdfs:range :CleanRoomsMembership .
+
+:analysisTemplateOf a owl:ObjectProperty ;
+    rdfs:label "analysis template of" ;
+    rdfs:comment "Relates a Clean Rooms analysis template to the one membership it belongs to" ;
+    rdfs:subPropertyOf :dependsOn ;
+    rdfs:domain :CleanRoomsAnalysisTemplate ;
+    rdfs:range :CleanRoomsMembership .
+
+:analysisRuleType a owl:DatatypeProperty ;
+    rdfs:label "analysis rule type" ;
+    rdfs:comment "The kind of analysis rule on a Clean Rooms configured table: AGGREGATION, LIST or CUSTOM" ;
+    rdfs:domain :CleanRoomsConfiguredTable ;
+    rdfs:range xsd:string .
+
 # Identity attachments, resource tags and exposure (security analysis)
 :hasExecutionRole a owl:ObjectProperty ;
     rdfs:label "has execution role" ;
