@@ -45,13 +45,17 @@
 #       free text only, to avoid fabricating AWS's policy content.
 # - sh:Warning is also used for enumeration values outside a known list (REQ-048):
 #   certificateType, fileSystemType and collectionType, and the same way for
-#   buildStatus, reportGroupType and dataSetImportMode. In third-party data such a
+#   buildStatus, reportGroupType, dataSetImportMode, distanceMetric, tableFormat,
+#   webserverAccessMode, certificateStatus, sesIdentityType, sesVerificationStatus,
+#   paymentKeyState and analysisRuleType. In third-party data such a
 #   value may be one AWS added after the list was written, so it is reported, not
 #   rejected. In this repository's own examples it is a typo:
 #   tests/test_shacl_validation.py allows only the two by-design warnings above.
 # - LambdaFunctionShape warns when a function has no execution role (REQ-044), and
 #   CodeBuildProjectShape when a project has no service role (CreateProject requires
-#   one). Every example function and project has one, and the same test keeps it so.
+#   one). MWAAEnvironmentShape warns when an environment has no execution role or DAG
+#   bucket, and S3TableShape when a table has no namespace, all of which AWS requires.
+#   Every example has them, and the same test keeps it so.
 
 :AWSResourceShape a sh:NodeShape ;
     sh:targetClass :AWSResource ;
@@ -504,4 +508,282 @@
         sh:maxCount 5 ;
         sh:severity sh:Violation ;
         sh:message "A QuickSight dashboard links at most 5 analyses." ;
+    ] .
+
+# Amazon S3 Vectors. From the S3 API reference: CreateIndex requires a dimension from 1 to
+# 4096 and a distance metric (euclidean or cosine). An index's ARN extends its bucket's, so
+# an index is in exactly one bucket.
+:S3VectorIndexShape a sh:NodeShape ;
+    sh:targetClass :S3VectorIndex ;
+    sh:property [
+        sh:path [ sh:inversePath :hasVectorIndex ] ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 vector index is in exactly one vector bucket." ;
+    ] ;
+    sh:property [
+        sh:path :vectorDimension ;
+        sh:datatype xsd:integer ;
+        sh:maxCount 1 ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 4096 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 vector index has one dimension, an integer from 1 to 4096." ;
+    ] ;
+    sh:property [
+        sh:path :distanceMetric ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 vector index has at most one distance metric, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :distanceMetric ;
+        sh:pattern "^(cosine|euclidean)$" ;
+        sh:severity sh:Warning ;
+        sh:message "An S3 vector index's distance metric is not one of the known values (cosine, euclidean): a typo, or a value AWS added since." ;
+    ] .
+
+# Amazon S3 Tables. A table's ARN extends its table bucket's, and every table belongs to
+# exactly one namespace (S3 Tables user guide). ICEBERG is the only table format the API lists.
+:S3TableShape a sh:NodeShape ;
+    sh:targetClass :S3Table ;
+    sh:property [
+        sh:path [ sh:inversePath :hasS3Table ] ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 table is in exactly one table bucket." ;
+    ] ;
+    sh:property [
+        sh:path :tableNamespace ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 table belongs to one namespace, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :tableNamespace ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "An S3 table has no namespace; every table belongs to one." ;
+    ] ;
+    sh:property [
+        sh:path :tableFormat ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An S3 table has at most one format, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :tableFormat ;
+        sh:pattern "^ICEBERG$" ;
+        sh:severity sh:Warning ;
+        sh:message "An S3 table's format is not one of the known values (ICEBERG): a typo, or a value AWS added since." ;
+    ] .
+
+# Amazon MWAA. From the MWAA API reference: CreateEnvironment requires ExecutionRoleArn and
+# SourceBucketArn (one each) and one network configuration in one VPC. EnvironmentClass and
+# AirflowVersion get no value list: AWS adds sizes and versions often.
+:MWAAEnvironmentShape a sh:NodeShape ;
+    sh:targetClass :MWAAEnvironment ;
+    sh:property [
+        sh:path :hasExecutionRole ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment has one execution role." ;
+    ] ;
+    sh:property [
+        sh:path :hasExecutionRole ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "An MWAA environment has no execution role; CreateEnvironment requires one." ;
+    ] ;
+    sh:property [
+        sh:path :readsDagsFrom ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment reads its DAGs from one S3 bucket." ;
+    ] ;
+    sh:property [
+        sh:path :readsDagsFrom ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "An MWAA environment has no DAG bucket; CreateEnvironment requires one (SourceBucketArn)." ;
+    ] ;
+    sh:property [
+        sh:path :belongsToVPC ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment is in at most one VPC." ;
+    ] ;
+    sh:property [
+        sh:path :airflowVersion ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment runs at most one Airflow version, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :environmentClass ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment has at most one environment class, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :webserverAccessMode ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An MWAA environment has at most one web server access mode, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :webserverAccessMode ;
+        sh:pattern "^(PRIVATE_ONLY|PUBLIC_ONLY|PUBLIC_AND_PRIVATE)$" ;
+        sh:severity sh:Warning ;
+        sh:message "An MWAA environment's web server access mode is not one of the known values (PRIVATE_ONLY, PUBLIC_ONLY, PUBLIC_AND_PRIVATE): a typo, or a value AWS added since." ;
+    ] .
+
+# AWS IoT Core. Certificate status values from the IoT API reference (CertificateDescription).
+:IoTCertificateShape a sh:NodeShape ;
+    sh:targetClass :IoTCertificate ;
+    sh:property [
+        sh:path :certificateStatus ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An IoT certificate has at most one status, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :certificateStatus ;
+        sh:pattern "^(ACTIVE|INACTIVE|REVOKED|PENDING_TRANSFER|REGISTER_INACTIVE|PENDING_ACTIVATION)$" ;
+        sh:severity sh:Warning ;
+        sh:message "An IoT certificate's status is not one of the known values (ACTIVE, INACTIVE, REVOKED, PENDING_TRANSFER, REGISTER_INACTIVE, PENDING_ACTIVATION): a typo, or a value AWS added since." ;
+    ] .
+
+# Amazon SES. From the SES API v2 reference: an identity has one default configuration set
+# (ConfigurationSetName), one IdentityType and one VerificationStatus.
+:SESIdentityShape a sh:NodeShape ;
+    sh:targetClass :SESIdentity ;
+    sh:property [
+        sh:path :usesConfigurationSet ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An SES identity has at most one default configuration set." ;
+    ] ;
+    sh:property [
+        sh:path :sesIdentityType ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An SES identity has at most one type, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :sesIdentityType ;
+        sh:pattern "^(EMAIL_ADDRESS|DOMAIN|MANAGED_DOMAIN)$" ;
+        sh:severity sh:Warning ;
+        sh:message "An SES identity's type is not one of the known values (EMAIL_ADDRESS, DOMAIN, MANAGED_DOMAIN): a typo, or a value AWS added since." ;
+    ] ;
+    sh:property [
+        sh:path :sesVerificationStatus ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "An SES identity has at most one verification status, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :sesVerificationStatus ;
+        sh:pattern "^(PENDING|SUCCESS|FAILED|TEMPORARY_FAILURE|NOT_STARTED)$" ;
+        sh:severity sh:Warning ;
+        sh:message "An SES identity's verification status is not one of the known values (PENDING, SUCCESS, FAILED, TEMPORARY_FAILURE, NOT_STARTED): a typo, or a value AWS added since." ;
+    ] .
+
+# AWS Payment Cryptography. From its API reference: an alias points to at most one key at a
+# time; a key has one state, one usage and one Exportable flag. KeyUsage gets no value list:
+# it has 24 TR-31 values and grows as AWS adds key types.
+:PaymentCryptographyAliasShape a sh:NodeShape ;
+    sh:targetClass :PaymentCryptographyAlias ;
+    sh:property [
+        sh:path :aliasForPaymentKey ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Payment Cryptography alias points to at most one key." ;
+    ] .
+
+:PaymentCryptographyKeyShape a sh:NodeShape ;
+    sh:targetClass :PaymentCryptographyKey ;
+    sh:property [
+        sh:path :paymentKeyState ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Payment Cryptography key has at most one state, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :paymentKeyState ;
+        sh:pattern "^(CREATE_IN_PROGRESS|CREATE_COMPLETE|DELETE_PENDING|DELETE_COMPLETE)$" ;
+        sh:severity sh:Warning ;
+        sh:message "A Payment Cryptography key's state is not one of the known values (CREATE_IN_PROGRESS, CREATE_COMPLETE, DELETE_PENDING, DELETE_COMPLETE): a typo, or a value AWS added since." ;
+    ] ;
+    sh:property [
+        sh:path :paymentKeyUsage ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Payment Cryptography key has at most one usage, given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :isExportable ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Payment Cryptography key is exportable or not: at most one boolean." ;
+    ] .
+
+# AWS Clean Rooms. From the Clean Rooms API reference: a membership belongs to one
+# collaboration (collaborationArn), an analysis template to one membership (its ARN extends
+# the membership's), and a configured table references one table (TableReference is a union).
+# A configured table may reference a Snowflake or Databricks table instead, so having no Glue
+# table is allowed.
+:CleanRoomsMembershipShape a sh:NodeShape ;
+    sh:targetClass :CleanRoomsMembership ;
+    sh:property [
+        sh:path :memberOfCollaboration ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Clean Rooms membership belongs to exactly one collaboration." ;
+    ] .
+
+:CleanRoomsAnalysisTemplateShape a sh:NodeShape ;
+    sh:targetClass :CleanRoomsAnalysisTemplate ;
+    sh:property [
+        sh:path :analysisTemplateOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Clean Rooms analysis template belongs to exactly one membership." ;
+    ] .
+
+:CleanRoomsConfiguredTableShape a sh:NodeShape ;
+    sh:targetClass :CleanRoomsConfiguredTable ;
+    sh:property [
+        sh:path :configuredFromTable ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A Clean Rooms configured table references at most one table." ;
+    ] ;
+    sh:property [
+        sh:path :analysisRuleType ;
+        sh:datatype xsd:string ;
+        sh:severity sh:Violation ;
+        sh:message "A Clean Rooms analysis rule type is given as a plain string." ;
+    ] ;
+    sh:property [
+        sh:path :analysisRuleType ;
+        sh:pattern "^(AGGREGATION|LIST|CUSTOM)$" ;
+        sh:severity sh:Warning ;
+        sh:message "A Clean Rooms configured table's analysis rule type is not one of the known values (AGGREGATION, LIST, CUSTOM): a typo, or a value AWS added since." ;
     ] .

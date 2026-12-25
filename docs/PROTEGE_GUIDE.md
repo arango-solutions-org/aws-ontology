@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,564 triples** across **188 classes** and **318 properties**.
+This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,770 triples** across **205 classes** and **344 properties**.
 
 ## 🚀 Getting Started
 
@@ -20,24 +20,28 @@ open ontology/aws.owl
 
 ## 📊 What You'll Find
 
-### Class Hierarchy (188 Classes)
+### Class Hierarchy (205 Classes)
 - **Base Resources**: `ComputeResource`, `StorageResource`, `NetworkingResource`, `IntegrationResource`, `DeploymentResource`
 - **Container Services**: `ECSCluster`, `EKSCluster`, `FargateService`, `ECRRepository`
 - **API & Integration**: `APIGateway`, `StepFunction`, `EventBridge`, `SNSTopic`, `SQSQueue`
 - **Enhanced IAM**: `IAMUser`, `IAMRole`, `IAMPolicy` with subtypes
 - **Deployment & CI/CD**: `CloudFormationStack`, `CloudFormationStackSet`, `CodePipelinePipeline`, `CodeBuildProject`
-- **Analytics & BI**: `AthenaWorkGroup`, `GlueTable`, `KinesisStream`, `QuickSightDataSet`, `QuickSightDashboard`
+- **Analytics & BI**: `AthenaWorkGroup`, `GlueTable`, `KinesisStream`, `QuickSightDataSet`, `QuickSightDashboard`, `CleanRoomsCollaboration`, `CleanRoomsConfiguredTable`
+- **Vector & Table Storage**: `S3VectorBucket`, `S3VectorIndex`, `S3TableBucket`, `S3Table`
+- **IoT, Email & Workflows**: `IoTThing`, `IoTCertificate`, `IoTPolicy`, `IoTTopicRule`, `SESIdentity`, `MWAAEnvironment`
+- **Payment Cryptography**: `PaymentCryptographyKey`, `PaymentCryptographyAlias`
 
-### Object Properties (181 Properties)
+### Object Properties (193 Properties)
 - **Container Relationships**: `runsOnCluster`, `hasTaskDefinition`, `usesContainerImage`
 - **API Relationships**: `hasStage`, `triggersStepFunction`, `publishesToTopic`
 - **Temporal Relationships**: `createdBefore`, `replacedBy`, `migratedFrom`, `succeeds`
 - **Cost Relationships**: `incursChargeFor`, `optimizedBy`, `allocatesCostTo`
 - **Compliance Relationships**: `compliesWith`, `auditedBy`, `controlledBy`
 - **Deployment Relationships**: `provisionsResource`, `deploysStack`, `evaluatesComplianceOf`, `usesBuildProject`
-- **Analytics Relationships**: `usesDataSource`, `usesDataSet`, `connectsToDataStore`
+- **Analytics Relationships**: `usesDataSource`, `usesDataSet`, `connectsToDataStore`, `configuredFromTable`, `memberOfCollaboration`
+- **IoT, Email & Workflow Relationships**: `hasDeviceCertificate`, `hasIoTPolicy`, `routesMessagesTo`, `usesConfigurationSet`, `readsDagsFrom`
 
-### Data Properties (137 Properties)
+### Data Properties (151 Properties)
 - **Temporal**: `lastModifiedDate`, `deprecatedDate`, `retentionPeriodDays`
 - **Cost**: `monthlyCostUSD`, `costCenter`, `billingMode`, `budgetAllocated`
 - **Compliance**: `complianceStatus`, `dataClassification`, `encryptionRequired`
@@ -138,10 +142,10 @@ SELECT ?property WHERE {
 ## 📈 Ontology Metrics Validation
 
 Your ontology should show:
-- **Total Triples**: 2,564
-- **Classes**: 188
-- **Object Properties**: 181
-- **Data Properties**: 137
+- **Total Triples**: 2,770
+- **Classes**: 205
+- **Object Properties**: 193
+- **Data Properties**: 151
 
 ## 🔍 Troubleshooting
 

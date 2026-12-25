@@ -1462,6 +1462,164 @@
     :linkedToAnalysis :ClickstreamAnalysis ;
     :environment "production" .
 
+# Examples for Amazon S3 Vectors (a second knowledge base stores its vectors in an S3 vector
+# index; the bucket is encrypted with the existing AppDataEncryptionKey)
+:SupportTicketsVectorBucket rdf:type :S3VectorBucket ;
+    rdfs:label "Support Tickets Vector Bucket" ;
+    :arn "arn:aws:s3vectors:us-east-1:123456789012:bucket/support-tickets-vectors" ;
+    :hasVectorIndex :SupportTicketsVectorIndex ;
+    :encryptedWith :AppDataEncryptionKey ;
+    :environment "production" .
+
+:SupportTicketsVectorIndex rdf:type :S3VectorIndex ;
+    rdfs:label "Support Tickets Vector Index" ;
+    :arn "arn:aws:s3vectors:us-east-1:123456789012:bucket/support-tickets-vectors/index/ticket-embeddings" ;
+    :vectorDimension 1024 ;
+    :distanceMetric "cosine"^^xsd:string ;
+    :environment "production" .
+
+:SupportTicketsKnowledgeBase rdf:type :BedrockKnowledgeBase ;
+    rdfs:label "Support Tickets Knowledge Base" ;
+    :arn "arn:aws:bedrock:us-east-1:123456789012:knowledge-base/KB87654321" ;
+    :storesVectorsIn :SupportTicketsVectorIndex ;
+    :environment "production" .
+
+# Examples for Amazon S3 Tables
+:AnalyticsTableBucket rdf:type :S3TableBucket ;
+    rdfs:label "Analytics Table Bucket" ;
+    :arn "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics-tables" ;
+    :hasS3Table :DailyOrdersTable ;
+    :environment "production" .
+
+:DailyOrdersTable rdf:type :S3Table ;
+    rdfs:label "Daily Orders Table" ;
+    :arn "arn:aws:s3tables:us-east-1:123456789012:bucket/analytics-tables/table/7f3e2a1b-4c5d-4e6f-8a9b-0c1d2e3f4a5b" ;
+    :tableNamespace "sales"^^xsd:string ;
+    :tableFormat "ICEBERG"^^xsd:string ;
+    :environment "production" .
+
+# Examples for Amazon MWAA (an Airflow environment in the existing ProductionVPC)
+:AirflowExecutionRole rdf:type :IAMRole ;
+    rdfs:label "Airflow Execution Role" ;
+    :arn "arn:aws:iam::123456789012:role/service-role/AmazonMWAA-data-pipelines" .
+
+:AirflowDagsBucket rdf:type :S3Bucket ;
+    rdfs:label "Airflow DAGs Bucket" ;
+    :arn "arn:aws:s3:::data-pipelines-airflow-dags" ;
+    :environment "production" .
+
+:AirflowSecurityGroup rdf:type :EC2SecurityGroup ;
+    rdfs:label "Airflow Security Group" ;
+    :arn "arn:aws:ec2:us-east-1:123456789012:security-group/sg-0a1b2c3d4e5f60718" ;
+    :appliesTo :DataPipelinesAirflow .
+
+:DataPipelinesAirflow rdf:type :MWAAEnvironment ;
+    rdfs:label "Data Pipelines Airflow Environment" ;
+    :arn "arn:aws:airflow:us-east-1:123456789012:environment/data-pipelines" ;
+    :hasExecutionRole :AirflowExecutionRole ;
+    :readsDagsFrom :AirflowDagsBucket ;
+    :belongsToVPC :ProductionVPC ;
+    :airflowVersion "2.11.0"^^xsd:string ;
+    :environmentClass "mw1.small"^^xsd:string ;
+    :webserverAccessMode "PRIVATE_ONLY"^^xsd:string ;
+    :environment "production" .
+
+# Examples for AWS IoT Core (a warehouse sensor; a rule writes its telemetry to S3)
+:WarehouseSensor01 rdf:type :IoTThing ;
+    rdfs:label "Warehouse Sensor 01" ;
+    :arn "arn:aws:iot:us-east-1:123456789012:thing/warehouse-sensor-01" ;
+    :hasDeviceCertificate :WarehouseSensorCertificate ;
+    :environment "production" .
+
+:WarehouseSensorCertificate rdf:type :IoTCertificate ;
+    rdfs:label "Warehouse Sensor Certificate" ;
+    :arn "arn:aws:iot:us-east-1:123456789012:cert/7a6e1182e09fde078f9f7cfa03ee260d1889c5e961c7dbfaa78ea6258ac3460c" ;
+    :hasIoTPolicy :SensorTelemetryPolicy ;
+    :certificateStatus "ACTIVE"^^xsd:string ;
+    :environment "production" .
+
+:SensorTelemetryPolicy rdf:type :IoTPolicy ;
+    rdfs:label "Sensor Telemetry Policy" ;
+    :arn "arn:aws:iot:us-east-1:123456789012:policy/SensorTelemetryPolicy" ;
+    :environment "production" .
+
+:SensorTelemetryBucket rdf:type :S3Bucket ;
+    rdfs:label "Sensor Telemetry Bucket" ;
+    :arn "arn:aws:s3:::warehouse-sensor-telemetry" ;
+    :environment "production" .
+
+:IoTTelemetryRuleRole rdf:type :IAMRole ;
+    rdfs:label "IoT Telemetry Rule Role" ;
+    :arn "arn:aws:iam::123456789012:role/IoTTelemetryRuleRole" .
+
+:SensorTelemetryRule rdf:type :IoTTopicRule ;
+    rdfs:label "Sensor Telemetry Rule" ;
+    :arn "arn:aws:iot:us-east-1:123456789012:rule/sensor_telemetry_to_s3" ;
+    :routesMessagesTo :SensorTelemetryBucket ;
+    :hasExecutionRole :IoTTelemetryRuleRole ;
+    :environment "production" .
+
+# Examples for Amazon SES (sending events go to an SNS topic)
+:EmailDeliveryEventsTopic rdf:type :SNSTopic ;
+    rdfs:label "Email Delivery Events Topic" ;
+    :arn "arn:aws:sns:us-east-1:123456789012:email-delivery-events" .
+
+:TransactionalEmailConfigSet rdf:type :SESConfigurationSet ;
+    rdfs:label "Transactional Email Configuration Set" ;
+    :arn "arn:aws:ses:us-east-1:123456789012:configuration-set/transactional-email" ;
+    :publishesToTopic :EmailDeliveryEventsTopic ;
+    :environment "production" .
+
+:ExampleDomainIdentity rdf:type :SESIdentity ;
+    rdfs:label "example.com Sending Identity" ;
+    :arn "arn:aws:ses:us-east-1:123456789012:identity/example.com" ;
+    :usesConfigurationSet :TransactionalEmailConfigSet ;
+    :sesIdentityType "DOMAIN"^^xsd:string ;
+    :sesVerificationStatus "SUCCESS"^^xsd:string ;
+    :environment "production" .
+
+# Examples for AWS Payment Cryptography
+:CardPinEncryptionKey rdf:type :PaymentCryptographyKey ;
+    rdfs:label "Card PIN Encryption Key" ;
+    :arn "arn:aws:payment-cryptography:us-east-1:123456789012:key/kwapwa6qaifllw2h" ;
+    :paymentKeyUsage "TR31_P0_PIN_ENCRYPTION_KEY"^^xsd:string ;
+    :paymentKeyState "CREATE_COMPLETE"^^xsd:string ;
+    :isExportable false ;
+    :environment "production" .
+
+:CardPinEncryptionAlias rdf:type :PaymentCryptographyAlias ;
+    rdfs:label "Card PIN Encryption Alias" ;
+    :arn "arn:aws:payment-cryptography:us-east-1:123456789012:alias/card-pin-encryption" ;
+    :aliasForPaymentKey :CardPinEncryptionKey ;
+    :environment "production" .
+
+# Examples for AWS Clean Rooms (the existing clickstream Glue table, shared for aggregate
+# queries in a collaboration)
+:RetailInsightsCollaboration rdf:type :CleanRoomsCollaboration ;
+    rdfs:label "Retail Insights Collaboration" ;
+    :arn "arn:aws:cleanrooms:us-east-1:123456789012:collaboration/3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b" ;
+    :environment "production" .
+
+:RetailInsightsMembership rdf:type :CleanRoomsMembership ;
+    rdfs:label "Retail Insights Membership" ;
+    :arn "arn:aws:cleanrooms:us-east-1:123456789012:membership/9a8b7c6d-5e4f-4a3b-8c1d-0e9f8a7b6c5d" ;
+    :memberOfCollaboration :RetailInsightsCollaboration ;
+    :environment "production" .
+
+:ClickstreamConfiguredTable rdf:type :CleanRoomsConfiguredTable ;
+    rdfs:label "Clickstream Configured Table" ;
+    :arn "arn:aws:cleanrooms:us-east-1:123456789012:configuredtable/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" ;
+    :configuredFromTable :ClickstreamTable ;
+    :associatedWithMembership :RetailInsightsMembership ;
+    :analysisRuleType "AGGREGATION"^^xsd:string ;
+    :environment "production" .
+
+:AudienceOverlapTemplate rdf:type :CleanRoomsAnalysisTemplate ;
+    rdfs:label "Audience Overlap Template" ;
+    :arn "arn:aws:cleanrooms:us-east-1:123456789012:membership/9a8b7c6d-5e4f-4a3b-8c1d-0e9f8a7b6c5d/analysistemplate/5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9" ;
+    :analysisTemplateOf :RetailInsightsMembership ;
+    :environment "production" .
+
 # Examples for AWS Direct Connect (attaches into the existing MainTransitGateway)
 :CorpDXConnection rdf:type :DirectConnectConnection ;
     rdfs:label "Corporate Direct Connect Connection" ;

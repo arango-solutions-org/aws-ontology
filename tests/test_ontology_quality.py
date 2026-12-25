@@ -266,9 +266,19 @@ class TestOntologyQuality(BaseOntologyTest):
         "peersWithTransitGateway": ("CloudWANCoreNetwork", "TransitGateway", None),
     }
 
-    def test_monitor_round_relationships(self):
-        """REQ-047: each relationship has the domain, range and parent property the PRD states."""
-        for name, (domain, range_, parent) in self.MONITOR_ROUND_PROPERTIES.items():
+    def assert_categories(self, classes: dict[str, str]):
+        """Each class is an OWL class directly under exactly the given category."""
+        for name, category in classes.items():
+            with self.subTest(cls=name):
+                cls = self.aws[name]
+                self.assertIn((cls, RDF.type, OWL.Class), self.graph)
+                self.assertEqual(
+                    set(self.graph.objects(cls, RDFS.subClassOf)), {self.aws[category]}
+                )
+
+    def assert_relationships(self, properties: dict[str, tuple[str, str, str | None]]):
+        """Each object property has exactly the given domain, range and parent (or none)."""
+        for name, (domain, range_, parent) in properties.items():
             with self.subTest(prop=name):
                 prop = self.aws[name]
                 self.assertIn((prop, RDF.type, OWL.ObjectProperty), self.graph)
@@ -276,6 +286,10 @@ class TestOntologyQuality(BaseOntologyTest):
                 self.assertEqual(set(self.graph.objects(prop, RDFS.range)), {self.aws[range_]})
                 parents = set(self.graph.objects(prop, RDFS.subPropertyOf))
                 self.assertEqual(parents, {self.aws[parent]} if parent else set())
+
+    def test_monitor_round_relationships(self):
+        """REQ-047: each relationship has the domain, range and parent property the PRD states."""
+        self.assert_relationships(self.MONITOR_ROUND_PROPERTIES)
 
     # REQ-050 and REQ-051 (CodeBuild and QuickSight): each class's category, and each relationship's
     # (domain, range, parent property or None).
@@ -300,24 +314,55 @@ class TestOntologyQuality(BaseOntologyTest):
 
     def test_build_and_bi_classes(self):
         """REQ-050: CodeBuild and QuickSight classes sit directly under their category."""
-        for name, category in self.BUILD_AND_BI_CLASSES.items():
-            with self.subTest(cls=name):
-                cls = self.aws[name]
-                self.assertIn((cls, RDF.type, OWL.Class), self.graph)
-                self.assertEqual(
-                    set(self.graph.objects(cls, RDFS.subClassOf)), {self.aws[category]}
-                )
+        self.assert_categories(self.BUILD_AND_BI_CLASSES)
 
     def test_build_and_bi_relationships(self):
         """REQ-051: CodeBuild and QuickSight relationships have the stated domain, range and parent."""
-        for name, (domain, range_, parent) in self.BUILD_AND_BI_PROPERTIES.items():
-            with self.subTest(prop=name):
-                prop = self.aws[name]
-                self.assertIn((prop, RDF.type, OWL.ObjectProperty), self.graph)
-                self.assertEqual(set(self.graph.objects(prop, RDFS.domain)), {self.aws[domain]})
-                self.assertEqual(set(self.graph.objects(prop, RDFS.range)), {self.aws[range_]})
-                parents = set(self.graph.objects(prop, RDFS.subPropertyOf))
-                self.assertEqual(parents, {self.aws[parent]} if parent else set())
+        self.assert_relationships(self.BUILD_AND_BI_PROPERTIES)
+
+    # S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment Cryptography and Clean Rooms round:
+    # each class's category, and each relationship's (domain, range, parent property or None).
+    SEVEN_SERVICE_CLASSES = {
+        "S3VectorBucket": "StorageResource",
+        "S3VectorIndex": "StorageResource",
+        "S3TableBucket": "StorageResource",
+        "S3Table": "StorageResource",
+        "MWAAEnvironment": "IntegrationResource",
+        "IoTThing": "ComputeResource",
+        "IoTCertificate": "SecurityResource",
+        "IoTPolicy": "SecurityResource",
+        "IoTTopicRule": "IntegrationResource",
+        "SESIdentity": "IntegrationResource",
+        "SESConfigurationSet": "IntegrationResource",
+        "PaymentCryptographyKey": "SecurityResource",
+        "PaymentCryptographyAlias": "SecurityResource",
+        "CleanRoomsCollaboration": "AnalyticsResource",
+        "CleanRoomsMembership": "AnalyticsResource",
+        "CleanRoomsConfiguredTable": "AnalyticsResource",
+        "CleanRoomsAnalysisTemplate": "AnalyticsResource",
+    }
+    SEVEN_SERVICE_PROPERTIES = {
+        "hasVectorIndex": ("S3VectorBucket", "S3VectorIndex", "contains"),
+        "hasS3Table": ("S3TableBucket", "S3Table", "contains"),
+        "readsDagsFrom": ("MWAAEnvironment", "S3Bucket", "uses"),
+        "hasDeviceCertificate": ("IoTThing", "IoTCertificate", "uses"),
+        "hasIoTPolicy": ("IoTCertificate", "IoTPolicy", None),
+        "routesMessagesTo": ("IoTTopicRule", "AWSResource", None),
+        "usesConfigurationSet": ("SESIdentity", "SESConfigurationSet", "uses"),
+        "aliasForPaymentKey": ("PaymentCryptographyAlias", "PaymentCryptographyKey", None),
+        "memberOfCollaboration": ("CleanRoomsMembership", "CleanRoomsCollaboration", "dependsOn"),
+        "configuredFromTable": ("CleanRoomsConfiguredTable", "GlueTable", "dependsOn"),
+        "associatedWithMembership": ("CleanRoomsConfiguredTable", "CleanRoomsMembership", None),
+        "analysisTemplateOf": ("CleanRoomsAnalysisTemplate", "CleanRoomsMembership", "dependsOn"),
+    }
+
+    def test_seven_service_classes(self):
+        """S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms classes."""
+        self.assert_categories(self.SEVEN_SERVICE_CLASSES)
+
+    def test_seven_service_relationships(self):
+        """The same round's relationships have the stated domain, range and parent."""
+        self.assert_relationships(self.SEVEN_SERVICE_PROPERTIES)
 
     def test_required_aws_classes(self):
         """Test that all required AWS classes from PRD are present."""

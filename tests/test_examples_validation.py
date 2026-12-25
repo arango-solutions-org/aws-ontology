@@ -261,25 +261,56 @@ class TestExamplesValidation(BaseOntologyTest):
         """REQ-046: each class has an example whose ARN has the structure AWS documents."""
         self.assert_examples_have_documented_arns(self.MONITOR_ROUND_ARNS)
 
-    def test_build_and_bi_classes_have_examples(self):
-        """REQ-050: each CodeBuild and QuickSight class has an example with one ARN.
+    def assert_examples_with_one_arn(self, names: tuple[str, ...]):
+        """Each class has an example, and each of its examples has exactly one ARN.
 
         test_arn_formats checks that each ARN has its class's documented format (REQ-049).
         """
-        for name in (
-            "CodeBuildProject",
-            "CodeBuildBuild",
-            "CodeBuildReportGroup",
-            "QuickSightDataSource",
-            "QuickSightDataSet",
-            "QuickSightAnalysis",
-            "QuickSightDashboard",
-        ):
+        for name in names:
             with self.subTest(cls=name):
                 instances = list(self.examples.subjects(RDF.type, self.aws[name]))
                 self.assertGreater(len(instances), 0, f"No example of {name}")
                 for inst in instances:
                     self.assertEqual(len(list(self.examples.objects(inst, self.aws["arn"]))), 1)
+
+    def test_build_and_bi_classes_have_examples(self):
+        """REQ-050: each CodeBuild and QuickSight class has an example with one ARN."""
+        self.assert_examples_with_one_arn(
+            (
+                "CodeBuildProject",
+                "CodeBuildBuild",
+                "CodeBuildReportGroup",
+                "QuickSightDataSource",
+                "QuickSightDataSet",
+                "QuickSightAnalysis",
+                "QuickSightDashboard",
+            )
+        )
+
+    def test_seven_service_classes_have_examples(self):
+        """Each S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms class
+        has an example with one ARN."""
+        self.assert_examples_with_one_arn(
+            (
+                "S3VectorBucket",
+                "S3VectorIndex",
+                "S3TableBucket",
+                "S3Table",
+                "MWAAEnvironment",
+                "IoTThing",
+                "IoTCertificate",
+                "IoTPolicy",
+                "IoTTopicRule",
+                "SESIdentity",
+                "SESConfigurationSet",
+                "PaymentCryptographyKey",
+                "PaymentCryptographyAlias",
+                "CleanRoomsCollaboration",
+                "CleanRoomsMembership",
+                "CleanRoomsConfiguredTable",
+                "CleanRoomsAnalysisTemplate",
+            )
+        )
 
     # Classes once listed as having no ARN in the aws.shapes.ttl header. The Service Authorization
     # Reference defines these (checked 2026-12-13). API Gateway ARNs have no account segment.
@@ -299,18 +330,23 @@ class TestExamplesValidation(BaseOntologyTest):
         self.assert_examples_have_documented_arns(self.CORRECTED_ARNS)
 
     def test_child_arns_extend_their_parents(self):
-        """REQ-049: a child's ARN extends its parent's (API method, resource, stage; pipeline stage)."""
+        """REQ-049: a child's ARN extends its parent's (API method, resource, stage; pipeline stage;
+        S3 vector index and table; Clean Rooms analysis template)."""
         # (child-to-parent property, parent-to-child property, separator)
         links = [
             ("methodOf", "hasMethod", "/methods/"),
             ("resourceOf", "hasResource", "/resources/"),
             ("stageOf", "hasStage", "/stages/"),
             (None, "hasPipelineStage", "/"),
+            (None, "hasVectorIndex", "/index/"),
+            (None, "hasS3Table", "/table/"),
+            ("analysisTemplateOf", None, "/analysistemplate/"),
         ]
         for up, down, infix in links:
             pairs = set(self.examples.subject_objects(self.aws[up])) if up else set()
-            pairs |= {(c, p) for p, c in self.examples.subject_objects(self.aws[down])}
-            self.assertTrue(pairs, f"No examples linked by {down}; nothing to check")
+            if down:
+                pairs |= {(c, p) for p, c in self.examples.subject_objects(self.aws[down])}
+            self.assertTrue(pairs, f"No examples linked by {up or down}; nothing to check")
             for child, parent in pairs:
                 with self.subTest(child=str(child)):
                     child_arn = self.examples.value(child, self.aws["arn"])
