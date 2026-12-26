@@ -542,7 +542,7 @@ class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
 
 
 class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
-    """The shapes for the IAM role an account assignment provisions fire on bad data."""
+    """REQ-057: the shapes for an account assignment and the IAM role it provisions fire on bad data."""
 
     ROLE = "arn:aws:iam::111122223333:role/"
     SSO = ROLE + "aws-reserved/sso.amazonaws.com/"
@@ -556,6 +556,38 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
             f":provisionsRole {role} . :{name}User a :IdentityCenterUser . "
             f":{permission_set} a :PermissionSet . :{account} a :AWSAccount . "
         )
+
+    def test_assignment_has_exactly_one_permission_set_principal_and_account(self):
+        targets = {
+            "assignsPermissionSet": "PermissionSet",
+            "assignsPrincipal": "IdentityCenterUser",
+            "assignsToAccount": "AWSAccount",
+        }
+        nodes = "".join(f":{p}1 a :{c} . :{p}2 a :{c} . " for p, c in targets.items())
+        cases = {"Good": {p: f":{p}1" for p in targets}}
+        for prop in targets:
+            cases[f"No_{prop}"] = {p: v for p, v in cases["Good"].items() if p != prop}
+            cases[f"Two_{prop}"] = {**cases["Good"], prop: f":{prop}1, :{prop}2"}
+            cases[f"Wrong_{prop}"] = {**cases["Good"], prop: ":Bucket"}
+        found = self.results(
+            nodes
+            + ":Bucket a :S3Bucket . "
+            + "".join(
+                f":{name} a :AccountAssignment ; "
+                + " ; ".join(f":{p} {v}" for p, v in links.items())
+                + " . "
+                for name, links in cases.items()
+            )
+        )
+        for name in cases:
+            with self.subTest(node=name):
+                reported = {
+                    (path, severity)
+                    for node, path, severity, shape in found
+                    if node == name and shape == "AccountAssignmentShape"
+                }
+                expected = set() if name == "Good" else {(name.split("_")[1], "Violation")}
+                self.assertEqual(reported, expected)
 
     def test_assignment_provisions_at_most_one_iam_role(self):
         found = self.results(

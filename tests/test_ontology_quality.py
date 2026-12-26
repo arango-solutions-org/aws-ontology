@@ -365,7 +365,7 @@ class TestOntologyQuality(BaseOntologyTest):
         self.assert_relationships(self.SEVEN_SERVICE_PROPERTIES)
 
     def test_identity_center_relationships(self):
-        """An account assignment links its permission set, principal, account and provisioned role."""
+        """REQ-056: an account assignment links its permission set, principal, account and provisioned role."""
         self.assert_relationships(
             {
                 "assignsPermissionSet": ("AccountAssignment", "PermissionSet", None),

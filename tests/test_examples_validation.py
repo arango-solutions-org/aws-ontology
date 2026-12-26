@@ -395,7 +395,7 @@ class TestExamplesValidation(BaseOntologyTest):
                 self.assertIn(f":rule/{name}/", str(rule_arn))
 
     def test_identity_center_user_reaches_the_provisioned_role(self):
-        """The graph leads from an Identity Center user to the role that grants their access.
+        """REQ-056: the graph leads from an Identity Center user to the role that grants their access.
 
         The role is in the assigned account, and holds the permission set's policies.
         """
