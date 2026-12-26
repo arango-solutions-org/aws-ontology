@@ -3582,7 +3582,9 @@ prov:invalidatedAtTime a owl:DatatypeProperty ;
 #   prov:invalidatedAtTime  when the finding stopped being current; absent while it still holds
 # The run names its tool with prov:wasAssociatedWith. A finding stops being current when
 #   - an evaluation finds that the access has ended. Close every open finding of that tool for the
-#     access, and remove the direct properties that no other finding supports; or
+#     access. Then remove the direct can* properties for the levels that ended, unless another
+#     finding or another source supports them, and hasEffectiveAccess only if no can* property to
+#     the resource is left and nothing else supports it; or
 #   - a later run of the same tool reports the same access again. The new finding replaces the
 #     earlier one, so close that one. Left open, it would keep supporting the access after the new
 #     one ends. (One tool can still have several open findings for the same access when each is

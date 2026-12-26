@@ -919,7 +919,11 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         found = self.results(
             self.NODES
             + ":User :hasEffectiveAccess :Bucket . :Policy a :CustomerManagedPolicy . "
-            + self.finding("Good", values={"prov:wasDerivedFrom": ":Policy, :Bucket"})
+            + ":Snapshot a prov:Collection . :Rules a prov:Plan . :Export a prov:Bundle . "
+            + self.finding(
+                "Good",
+                values={"prov:wasDerivedFrom": ":Policy, :Bucket, :Snapshot, :Rules, :Export"},
+            )
         )
         self.assertEqual([r for r in found if r[0] == "Good"], [])
 
@@ -967,6 +971,10 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
             "EndedTwice": {
                 invalidated: f"{time('2026-12-08T00:00:00Z')}, {time('2026-12-09T00:00:00Z')}"
             },
+            # Not a date at all: still one ordinary result, not an exception that loses the report.
+            "EndedMonth13": {invalidated: time("2026-13-02T00:00:00Z")},
+            "EndedWord": {invalidated: time("yesterday")},
+            "GeneratedWord": {generated: time("yesterday"), **self.ENDED},
             "Backwards": {invalidated: time("2026-11-30T23:59:59Z")},
             # Later on the clock, but earlier once the zones are taken into account.
             "BackwardsZone": {invalidated: time("2026-12-01T01:00:00+02:00")},
@@ -983,9 +991,11 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         )
         for node in bad:
             with self.subTest(node=node):
-                # Times in the wrong order are reported on the first one.
-                path = "generated" if node.startswith(("Gen", "Back")) else "invalidated"
-                self.assertIn((f"{path}AtTime", "Violation"), self.reported(found, node))
+                if node.startswith("Backwards"):
+                    path = "None"  # From a SPARQL constraint.
+                else:
+                    path = ("generated" if node.startswith("Gen") else "invalidated") + "AtTime"
+                self.assertEqual(set(self.reported(found, node)), {(path, "Violation")})
         for node in good:
             with self.subTest(node=node):
                 self.assertEqual([r for r in found if r[0] == node], [])
@@ -1070,6 +1080,10 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         case("LevelStillSomeAccess", False, ["Write"], [parent], (None, {}))
         case("NoLevelStillAccess", False, [], ["canWrite", parent], (None, {}))
         # But a current finding without a level doesn't say that the access is still Write.
+        # Read ended, and then all access; the last run says that there is some again.
+        case("BothKinds", False, ["Read"], ["canWrite", parent], (None, self.ENDED), (None, {}))
+        # A finding without a level says nothing about links other than access.
+        case("NoLevelOtherLink", False, [], ["uses"])
         case("LevelStillAccess", True, ["Write"], ["canWrite", parent], (None, {}))
         case("BothEnded", True, ["Write"], ["canWrite"], ("Write", self.ENDED))
         # The levels of one finding are judged separately.
@@ -1093,7 +1107,20 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         turtle += self.finding("SameB", reportsPrincipal=":P2", reportsResource=":B", **write)
         expected["Alone"] = True
 
+        # Access without a finding isn't stale because another principal's or resource's has ended.
+        turtle += ":Q a :IAMRole ; :canWrite :QB ; :hasEffectiveAccess :QB . "
+        turtle += ":QB a :S3Bucket . :QB2 a :S3Bucket . :Q2 a :IAMRole . "
+        for name, principal, resource in (("QOther", ":Q", ":QB2"), ("Q2Same", ":Q2", ":QB")):
+            turtle += self.finding(
+                name,
+                values=self.ENDED,
+                reportsPrincipal=principal,
+                reportsResource=resource,
+                **write,
+            )
+
         found = self.results(turtle)
+        self.assertEqual(self.from_shape(found, "Q", "StaleAccessShape"), [])
         for node, stale in expected.items():
             with self.subTest(node=node):
                 principal = "P" if node == "Alone" else f"{node}Role"
@@ -1131,6 +1158,12 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
                 self.assertEqual([w[:2] for w in warnings], [("User", "Bucket")])
                 self.assertIn(f"#{prop} ", warnings[0][2])
 
+    def test_stale_warning_ignores_other_vocabularies(self):
+        """A property that only shares the name canWrite isn't this ontology's."""
+        turtle = ":User <http://example.org/other#canWrite> :Bucket . "
+        turtle += self.finding("Ended", values=self.ENDED, reportsAccessLevel='"Write"')
+        self.assertEqual(self.stale_warnings(turtle), [])
+
     def test_stale_access_is_reported_once_however_long_its_history(self):
         """Each run closes a tool's earlier finding, so ended findings accumulate."""
         access = ":User :canWrite :Bucket, :Bucket2 ; :hasEffectiveAccess :Bucket, :Bucket2 . "
@@ -1158,12 +1191,15 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
             ":Tool a prov:SoftwareAgent . "
             ":Analyzer a :AccessEvaluation ; prov:wasAssociatedWith :Aa . :Aa a :IAMAccessAnalyzer . "
             ":Reviewer a :AccessEvaluation ; prov:wasAssociatedWith :Someone, :Tool . "
-            ":Someone a prov:Agent ."
+            ":Someone a prov:Agent . "
+            ":Human a :AccessEvaluation ; prov:wasAssociatedWith :Alice . :Alice a prov:Person . "
+            ":Firm a :AccessEvaluation ; prov:wasAssociatedWith :Audit . "
+            ":Audit a prov:Organization ."
         )
         for node in ("None", "NotAgent", "Text"):
             with self.subTest(node=node):
                 self.assertTrue(self.fired(found, node, "Violation", "AccessEvaluationShape"))
-        for node in ("Software", "Analyzer", "Reviewer"):
+        for node in ("Software", "Analyzer", "Reviewer", "Human", "Firm"):
             with self.subTest(node=node):
                 self.assertEqual([r for r in found if r[0] == node], [])
 
