@@ -118,7 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permission set, principal, account and provisioned role, and an example path from a user to that
   role) and REQ-057 (their SHACL rules). The tests from #44 cite them, and a new test checks that
   an assignment has exactly one permission set, principal and account. The check that a role is
-  in the assigned account now also reads account ARNs of the form `arn:aws:iam::<id>:root`.
+  in the assigned account now reads every form of account ARN, such as
+  `arn:aws:iam::<id>:root`, not only the Organizations one.
 - **PRD v2.9**: §3 Scope lists S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment
   Cryptography and Clean Rooms. New REQ-053 (the 17 classes, each with an example), REQ-054 (their
   relationships' domains, ranges and parents) and REQ-055 (the SHACL rules, with out-of-list

@@ -609,30 +609,40 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
                 self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
 
     def test_provisioned_role_is_in_the_assigned_account(self):
-        org = "arn:aws:organizations::999988887777:account/o-abc1234567/"
-        role = "AWSReservedSSO_Audit_1234567890abcdef"
+        # From the Service Authorization Reference (Organizations, Account Management), plus the
+        # IAM root form. In ARNs with an organization, the account field is the management account.
+        account_arns = {
+            "Org": "arn:aws:organizations::444455556666:account/o-abc1234567/111122223333",
+            "Root": "arn:aws:iam::111122223333:root",
+            "Account": "arn:aws:account::111122223333:account",
+            "Member": "arn:aws:account::444455556666:account/o-abc1234567/111122223333",
+        }
+        name = "AWSReservedSSO_Audit_1234567890abcdef"
         other = self.SSO.replace("111122223333", "444455556666")
+        turtle = ""
+        for form, account_arn in account_arns.items():
+            turtle += f':{form} :arn "{account_arn}" . '
+            for case, path in (("Same", self.SSO), ("Other", other)):
+                node = f"{case}{form}"
+                turtle += (
+                    self.assignment(node, f":{node}Role", permission_set=f"{node}PS", account=form)
+                    + f':{node}Role a :IAMRole ; :arn "{path}{name}" . '
+                )
         found = self.results(
-            self.assignment("Same", ":SameRole")
-            + self.assignment("Other", ":OtherRole", permission_set="PS2")
-            + self.assignment("NoRoleArn", ":BareRole", permission_set="PS3")
-            + self.assignment("NoAccountArn", ":OtherRole2", account="BareAccount")
-            + self.assignment("SameRoot", ":SameRole3", permission_set="PS4", account="Root")
-            + self.assignment("OtherRoot", ":OtherRole4", permission_set="PS5", account="Root")
-            + f':Prod :arn "{org}111122223333" . '
-            ':Root :arn "arn:aws:iam::111122223333:root" . '
-            f':SameRole3 a :IAMRole ; :arn "{self.SSO}{role}3" . '
-            f':OtherRole4 a :IAMRole ; :arn "{other}{role}4" . '
-            f':SameRole a :IAMRole ; :arn "{self.SSO}{role}" . '
-            f':OtherRole a :IAMRole ; :arn "{other}{role}" . '
-            f':OtherRole2 a :IAMRole ; :arn "{self.SSO}{role}2" . '
-            ":BareRole a :IAMRole ."
+            turtle
+            + self.assignment("NoRoleArn", ":BareRole", account="Org")
+            + ":BareRole a :IAMRole . "
+            + self.assignment("NoAccountArn", ":LoneRole", account="BareAccount")
+            + f':LoneRole a :IAMRole ; :arn "{other}{name}" .'
         )
-        for node in ("Other", "OtherRoot"):
-            with self.subTest(node=node):
-                self.assertTrue(self.fired(found, node, "Violation", "AccountAssignmentShape"))
+        for form in account_arns:
+            with self.subTest(form=form):
+                self.assertTrue(
+                    self.fired(found, f"Other{form}", "Violation", "AccountAssignmentShape")
+                )
+                self.assertFalse(self.from_shape(found, f"Same{form}", "AccountAssignmentShape"))
         # Without both ARNs there is nothing to compare.
-        for node in ("Same", "SameRoot", "NoRoleArn", "NoAccountArn"):
+        for node in ("NoRoleArn", "NoAccountArn"):
             with self.subTest(node=node):
                 self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
 
