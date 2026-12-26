@@ -395,7 +395,7 @@ class TestExamplesValidation(BaseOntologyTest):
                 self.assertIn(f":rule/{name}/", str(rule_arn))
 
     def test_principals_without_an_arn_have_recorded_access(self):
-        """REQ-045: each kind of principal that is not an AWS resource has an example with access."""
+        """REQ-058: each kind of principal that is not an AWS resource has an example with access."""
         aws = self.aws
         for name in (
             "ServicePrincipal",

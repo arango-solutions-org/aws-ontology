@@ -126,6 +126,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Existing data stays valid. One inference changes: the subject of `hasEffectiveAccess` is now
   inferred to be a `Principal`, not an `AWSResource`. Counts: 211 classes, 194 object properties,
   152 datatype properties, 2,814 triples, 273 examples.
+- **PRD v2.11**: new REQ-058 (the `Principal` classes, with an example of each kind without an
+  ARN) and REQ-059 (their SHACL rules). REQ-045 now names `Principal` and `AWSResource` as the
+  two ends of `hasEffectiveAccess`. The tests from #46 cite them.
 - **PRD v2.10**: new REQ-056 (the relationships from an Identity Center account assignment to its
   permission set, principal, account and provisioned role, and an example path from a user to that
   role) and REQ-057 (their SHACL rules). The tests from #44 cite them, and a new test checks that
