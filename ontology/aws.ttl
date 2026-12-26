@@ -1743,6 +1743,65 @@
 # below) are prov:Activity instances, giving the ontology a hook for provenance
 # chains (wasGeneratedBy, used, wasAssociatedWith) without importing PROV-O's full
 # axiomatization (avoids a network-fetch dependency at load time).
+# The PROV-O terms this ontology builds on are declared here so that it is complete without the
+# import. Labels, domains and ranges are PROV-O's own (https://www.w3.org/TR/prov-o/); any other
+# PROV-O term can be used in data as well.
+
+prov:Entity a owl:Class ;
+    rdfs:label "Entity" ;
+    rdfs:comment "PROV-O: a physical, digital, conceptual, or other kind of thing with some fixed aspects" ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:Activity a owl:Class ;
+    rdfs:label "Activity" ;
+    rdfs:comment "PROV-O: something that occurs over a period of time and acts upon or with entities" ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:Agent a owl:Class ;
+    rdfs:label "Agent" ;
+    rdfs:comment "PROV-O: something that bears some form of responsibility for an activity taking place, for the existence of an entity, or for another agent's activity" ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:SoftwareAgent a owl:Class ;
+    rdfs:label "SoftwareAgent" ;
+    rdfs:comment "PROV-O: running software" ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:wasGeneratedBy a owl:ObjectProperty ;
+    rdfs:label "wasGeneratedBy" ;
+    rdfs:comment "PROV-O: relates an entity to the activity that produced it" ;
+    rdfs:domain prov:Entity ;
+    rdfs:range prov:Activity ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:wasDerivedFrom a owl:ObjectProperty ;
+    rdfs:label "wasDerivedFrom" ;
+    rdfs:comment "PROV-O: relates an entity to a pre-existing entity it was constructed from" ;
+    rdfs:domain prov:Entity ;
+    rdfs:range prov:Entity ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:wasAssociatedWith a owl:ObjectProperty ;
+    rdfs:label "wasAssociatedWith" ;
+    rdfs:comment "PROV-O: relates an activity to an agent that had some responsibility for it" ;
+    rdfs:domain prov:Activity ;
+    rdfs:range prov:Agent ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:generatedAtTime a owl:DatatypeProperty ;
+    rdfs:label "generatedAtTime" ;
+    rdfs:comment "PROV-O: the time at which an entity was completely created and is available for use" ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
+
+prov:invalidatedAtTime a owl:DatatypeProperty ;
+    rdfs:label "invalidatedAtTime" ;
+    rdfs:comment "PROV-O: the time at which an entity was invalidated (i.e., no longer usable)" ;
+    rdfs:domain prov:Entity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:isDefinedBy <http://www.w3.org/ns/prov-o#> .
 
 ### AI Resources (Amazon Bedrock and related generative-AI services)
 
@@ -2820,7 +2879,8 @@
 :IAMAccessAnalyzer a owl:Class ;
     rdfs:label "IAM Access Analyzer" ;
     rdfs:comment "An IAM Access Analyzer analyzer that reports external, internal or unused access to resources within its zone of trust (an account or an organization)" ;
-    rdfs:subClassOf :SecurityResource .
+    rdfs:subClassOf :SecurityResource,
+        prov:SoftwareAgent .
 
 :NetworkFirewall a owl:Class ;
     rdfs:label "Network Firewall" ;
@@ -3510,3 +3570,50 @@
     rdfs:comment "Derived: whether the user's or role's effective permissions amount to full administrative access (e.g. Allow * on *, as granted by the AWS managed policy AdministratorAccess)" ;
     rdfs:domain :IAMEntity ;
     rdfs:range xsd:boolean .
+
+# Provenance of derived access
+# hasEffectiveAccess and the can* properties above say what a principal can do, but not who worked
+# it out, when, or from which policies. An AccessFinding records that for one principal and one
+# resource. The direct properties stay the queryable shortcut: every finding that still holds has
+# them, and access can be recorded without a finding when its provenance is unknown.
+#   prov:wasGeneratedBy     the AccessEvaluation (one run of a tool) that produced the finding
+#   prov:generatedAtTime    when the access was evaluated
+#   prov:wasDerivedFrom     optional: the policies the access results from
+#   prov:invalidatedAtTime  when the access was found to have ended; absent while it still holds
+# The run names its tool with prov:wasAssociatedWith. When an evaluation finds that access has
+# ended, set prov:invalidatedAtTime and remove the direct properties that no other finding supports.
+# Neither class is an AWSResource: an IAM Access Analyzer finding has an ID but no ARN, and other
+# tools' results are not in AWS at all.
+
+:AccessFinding a owl:Class ;
+    rdfs:label "Access Finding" ;
+    rdfs:comment "The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html" ;
+    rdfs:subClassOf prov:Entity ;
+    owl:disjointWith :AWSResource,
+        :AccessEvaluation,
+        :Principal .
+
+:AccessEvaluation a owl:Class ;
+    rdfs:label "Access Evaluation" ;
+    rdfs:comment "One run of a tool that evaluates policies to work out who has access to what, such as an IAM Access Analyzer analysis, a policy simulation or a graph traversal. The tool is linked with prov:wasAssociatedWith" ;
+    rdfs:subClassOf prov:Activity ;
+    owl:disjointWith :AWSResource,
+        :Principal .
+
+:reportsPrincipal a owl:ObjectProperty ;
+    rdfs:label "reports principal" ;
+    rdfs:comment "Relates an access finding to the principal that has the access: the subject of the matching hasEffectiveAccess statement" ;
+    rdfs:domain :AccessFinding ;
+    rdfs:range :Principal .
+
+:reportsResource a owl:ObjectProperty ;
+    rdfs:label "reports resource" ;
+    rdfs:comment "Relates an access finding to the resource that can be accessed: the object of the matching hasEffectiveAccess statement" ;
+    rdfs:domain :AccessFinding ;
+    rdfs:range :AWSResource .
+
+:reportsAccessLevel a owl:DatatypeProperty ;
+    rdfs:label "reports access level" ;
+    rdfs:comment "An access level the finding reports: List, Read, Write, Permissions management or Tagging, the values accessLevel uses. They match canList, canRead, canWrite, canManagePermissions and canTag. A finding can report several, or none when the evaluation says only that there is access" ;
+    rdfs:domain :AccessFinding ;
+    rdfs:range xsd:string .

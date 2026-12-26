@@ -14,7 +14,7 @@ sys.path.insert(0, str(project_root))
 from tests.base_test import BaseOntologyTest
 
 try:
-    from rdflib import OWL, RDF, RDFS
+    from rdflib import OWL, RDF, RDFS, Namespace
 
     RDFLIB_AVAILABLE = True
 except ImportError:
@@ -441,6 +441,57 @@ class TestExamplesValidation(BaseOntologyTest):
             if identifier.startswith("arn:"):
                 with self.subTest(principal=str(principal)):
                     self.assertIn(identifier, providers)
+
+    def test_access_findings_give_the_provenance_of_recorded_access(self):
+        """Findings say which tool found the access and when, and tell current access from ended.
+
+        From direct access alone, a consumer can't: this asks the examples what issue #15 asks.
+        """
+        aws, prov = self.aws, Namespace("http://www.w3.org/ns/prov#")
+        properties = {
+            "List": "canList",
+            "Read": "canRead",
+            "Write": "canWrite",
+            "Permissions management": "canManagePermissions",
+            "Tagging": "canTag",
+        }
+        current, ended, tools = set(), set(), set()
+        for finding in self.examples.subjects(RDF.type, aws["AccessFinding"]):
+            with self.subTest(finding=str(finding)):
+                run = self.examples.value(finding, prov.wasGeneratedBy)
+                tools.add(self.examples.value(run, prov.wasAssociatedWith))
+                self.assertIsNotNone(self.examples.value(finding, prov.generatedAtTime))
+                principal = self.examples.value(finding, aws["reportsPrincipal"])
+                resource = self.examples.value(finding, aws["reportsResource"])
+                access = {
+                    (principal, aws[properties[str(level)]], resource)
+                    for level in self.examples.objects(finding, aws["reportsAccessLevel"])
+                }
+                self.assertTrue(access, "The finding reports no access level")
+                over = self.examples.value(finding, prov.invalidatedAtTime) is not None
+                (ended if over else current).update(access)
+        self.assertGreaterEqual(len(tools - {None}), 2, "Expected findings from two tools")
+        self.assertIn(aws["OrganizationAccessAnalyzer"], tools)
+        self.assertTrue(current and ended, "Expected both current and ended access")
+        for triple in current:
+            with self.subTest(current=triple):
+                self.assertIn(triple, self.examples)
+        for triple in ended - current:
+            with self.subTest(ended=triple):
+                self.assertNotIn(triple, self.examples)
+
+    def test_ended_access_came_from_a_policy_that_is_no_longer_attached(self):
+        """Current findings rest on attached policies; the ended one's policy has been detached."""
+        aws, prov = self.aws, Namespace("http://www.w3.org/ns/prov#")
+        checked = set()
+        for finding, policy in self.examples.subject_objects(prov.wasDerivedFrom):
+            with self.subTest(finding=str(finding)):
+                principal = self.examples.value(finding, aws["reportsPrincipal"])
+                over = self.examples.value(finding, prov.invalidatedAtTime) is not None
+                attached = (principal, aws["hasPolicyAttachment"], policy) in self.examples
+                self.assertNotEqual(attached, over)
+                checked.add(over)
+        self.assertEqual(checked, {True, False})
 
     def test_identity_center_user_reaches_the_provisioned_role(self):
         """REQ-056: the graph leads from an Identity Center user to the role that grants their access.

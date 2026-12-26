@@ -785,6 +785,254 @@ class TestPrincipalShapesRejectBadData(ShapeCases):
                     self.assertEqual([r for r in found if r[0] == f"N{i}"], expected)
 
 
+class TestAccessFindingShapesRejectBadData(ShapeCases):
+    """The shapes for the provenance of derived access fire on bad data and accept good data."""
+
+    PREFIXES = ShapeCases.PREFIXES + "@prefix prov: <http://www.w3.org/ns/prov#> .\n"
+    LEVELS = {
+        "List": "canList",
+        "Read": "canRead",
+        "Write": "canWrite",
+        "Permissions management": "canManagePermissions",
+        "Tagging": "canTag",
+    }
+    NODES = (
+        ":Run a :AccessEvaluation ; prov:wasAssociatedWith :Tool . :Tool a prov:SoftwareAgent . "
+        ":Run2 a :AccessEvaluation ; prov:wasAssociatedWith :Tool . "
+        ":User a :IAMUser . :User2 a :IAMUser . :Bucket a :S3Bucket . :Bucket2 a :S3Bucket . "
+    )
+    GOOD = {
+        ":reportsPrincipal": ":User",
+        ":reportsResource": ":Bucket",
+        "prov:wasGeneratedBy": ":Run",
+        "prov:generatedAtTime": '"2026-12-01T00:00:00Z"^^xsd:dateTime',
+    }
+    ENDED = {"prov:invalidatedAtTime": '"2026-12-08T00:00:00Z"^^xsd:dateTime'}
+
+    def finding(self, name, **changes):
+        """A finding with the GOOD values, except for changes (None leaves the property out)."""
+        values = {**self.GOOD, **changes.pop("values", {})}
+        values.update({f":{key}": value for key, value in changes.items()})
+        return (
+            f":{name} a :AccessFinding ; "
+            + " ; ".join(f"{p} {v}" for p, v in values.items() if v is not None)
+            + " . "
+        )
+
+    def reported(self, found, node, shape="AccessFindingShape"):
+        return sorted(
+            (str(path), severity) for n, path, severity, s in found if n == node and s == shape
+        )
+
+    def test_finding_has_one_principal_resource_run_and_time(self):
+        second = {
+            ":reportsPrincipal": ":User2",
+            ":reportsResource": ":Bucket2",
+            "prov:wasGeneratedBy": ":Run2",
+            "prov:generatedAtTime": '"2026-12-02T00:00:00Z"^^xsd:dateTime',
+        }
+        wrong = {
+            ":reportsPrincipal": ":Run",
+            ":reportsResource": ":Public",
+            "prov:wasGeneratedBy": ":Tool",
+            "prov:generatedAtTime": '"2026-12-01T00:00:00Z"',
+        }
+        turtle = self.NODES + ':Public a :PublicPrincipal ; :principalIdentifier "*" . '
+        turtle += (
+            ":User :hasEffectiveAccess :Bucket, :Bucket2 . :User2 :hasEffectiveAccess :Bucket . "
+        )
+        cases = {}
+        for prop, value in self.GOOD.items():
+            name = prop.split(":")[1]
+            for case, new in (
+                ("No", None),
+                ("Two", f"{value}, {second[prop]}"),
+                ("Wrong", wrong[prop]),
+            ):
+                cases[f"{case}_{name}"] = name
+                turtle += self.finding(f"{case}_{name}", values={prop: new})
+        found = self.results(turtle + self.finding("Good"))
+        for node, name in cases.items():
+            with self.subTest(node=node):
+                self.assertIn((name, "Violation"), self.reported(found, node))
+        self.assertEqual([r for r in found if r[0] == "Good"], [])
+
+    def test_principal_can_be_a_resource_acting_through_its_role(self):
+        found = self.results(
+            self.NODES
+            + ":Function a :LambdaFunction ; :hasEffectiveAccess :Bucket . "
+            + ':Public a :PublicPrincipal ; :principalIdentifier "*" ; :hasEffectiveAccess :Bucket . '
+            + self.finding("Fn", reportsPrincipal=":Function")
+            + self.finding("Pub", reportsPrincipal=":Public")
+        )
+        for node in ("Fn", "Pub"):
+            with self.subTest(node=node):
+                self.assertEqual([r for r in found if r[0] == node], [])
+
+    def test_access_level_is_one_of_the_five(self):
+        found = self.results(
+            self.NODES
+            + ":User :hasEffectiveAccess :Bucket . "
+            + self.finding("Unknown", reportsAccessLevel='"write"')
+            + self.finding("Longer", reportsAccessLevel='"Read-only"')
+            + self.finding("Prefixed", reportsAccessLevel='"No Read"')
+            + self.finding("Tagged", reportsAccessLevel='"Read"@en')
+        )
+        for node in ("Unknown", "Longer", "Prefixed"):
+            with self.subTest(node=node):
+                # Nothing is reported for a missing can* property, because there is none to name.
+                self.assertEqual(self.reported(found, node), [("reportsAccessLevel", "Violation")])
+
+        self.assertIn(("reportsAccessLevel", "Violation"), self.reported(found, "Tagged"))
+
+    def test_times_have_a_zone_and_are_in_order(self):
+        generated, invalidated = "prov:generatedAtTime", "prov:invalidatedAtTime"
+
+        def time(value):
+            return f'"{value}"^^xsd:dateTime'
+
+        bad = {
+            "GeneratedNoZone": {generated: time("2026-12-01T00:00:00")},
+            "EndedNoZone": {invalidated: time("2026-12-08T00:00:00")},
+            "EndedString": {invalidated: '"2026-12-08T00:00:00Z"'},
+            "EndedTwice": {
+                invalidated: f"{time('2026-12-08T00:00:00Z')}, {time('2026-12-09T00:00:00Z')}"
+            },
+            "Backwards": {invalidated: time("2026-11-30T23:59:59Z")},
+            # Later on the clock, but earlier once the zones are taken into account.
+            "BackwardsZone": {invalidated: time("2026-12-01T01:00:00+02:00")},
+        }
+        good = {
+            "Offset": {generated: time("2026-12-01T00:00:00-05:00")},
+            "Ended": self.ENDED,
+            "SameTime": {invalidated: self.GOOD[generated]},
+        }
+        found = self.results(
+            self.NODES
+            + ":User :hasEffectiveAccess :Bucket . "
+            + "".join(self.finding(n, values=v) for n, v in {**bad, **good}.items())
+        )
+        for node in bad:
+            with self.subTest(node=node):
+                # Times in the wrong order are reported on the first one.
+                path = "generated" if node.startswith(("Gen", "Back")) else "invalidated"
+                self.assertIn((f"{path}AtTime", "Violation"), self.reported(found, node))
+        for node in good:
+            with self.subTest(node=node):
+                self.assertEqual([r for r in found if r[0] == node], [])
+
+    def test_current_finding_has_its_direct_access(self):
+        turtle = self.NODES
+        for i, (level, prop) in enumerate(self.LEVELS.items()):
+            wrong = next(p for p in self.LEVELS.values() if p != prop)
+            turtle += (
+                f":Res{i} a :S3Bucket . :Has{i} a :IAMRole ; :{prop} :Res{i} ; "
+                f"    :hasEffectiveAccess :Res{i} . "
+                f":Lacks{i} a :IAMRole ; :{wrong} :Res{i} ; :hasEffectiveAccess :Res{i} . "
+                + self.finding(
+                    f"Good{i}",
+                    reportsPrincipal=f":Has{i}",
+                    reportsResource=f":Res{i}",
+                    reportsAccessLevel=f'"{level}"',
+                )
+                + self.finding(
+                    f"Bad{i}",
+                    reportsPrincipal=f":Lacks{i}",
+                    reportsResource=f":Res{i}",
+                    reportsAccessLevel=f'"{level}"^^xsd:string',
+                )
+            )
+        # Without a level, and with the specific level but not hasEffectiveAccess.
+        turtle += ":User2 :canRead :Bucket . "
+        turtle += self.finding("NoAccess")
+        turtle += self.finding("NoParent", reportsPrincipal=":User2", reportsAccessLevel='"Read"')
+        # Once access has ended, its direct properties are meant to be gone.
+        turtle += self.finding("Ended", values=self.ENDED, reportsAccessLevel='"Write"')
+        found = self.results(turtle)
+        for node in [f"Bad{i}" for i in range(len(self.LEVELS))] + ["NoAccess", "NoParent"]:
+            with self.subTest(node=node):
+                self.assertTrue(self.fired(found, node, "Violation", "AccessFindingShape"))
+        for node in [f"Good{i}" for i in range(len(self.LEVELS))] + ["Ended"]:
+            with self.subTest(node=node):
+                self.assertEqual([r for r in found if r[0] == node], [])
+
+    def test_access_left_behind_by_an_ended_finding_warns(self):
+        """Issue #15: access whose policy was detached looks the same as fresh access."""
+        turtle = self.NODES
+        expected = {}
+
+        def case(name, stale, levels, properties, *others):
+            """An ended finding, the access still recorded, and other findings for the same pair."""
+            nonlocal turtle
+            pair = {"reportsPrincipal": f":{name}Role", "reportsResource": f":{name}Bucket"}
+            turtle += f":{name}Role a :IAMRole . :{name}Bucket a :S3Bucket . " + "".join(
+                f":{name}Role :{p} :{name}Bucket . " for p in properties
+            )
+            level = {"reportsAccessLevel": ", ".join(f'"{x}"' for x in levels) or None}
+            turtle += self.finding(name, values=self.ENDED, **pair, **level)
+            for i, other in enumerate(others):
+                # A typed literal is the same RDF 1.1 value, but rdflib keeps the two terms apart.
+                other_level = f'"{other[0]}"^^xsd:string' if other[0] else None
+                turtle += self.finding(
+                    f"{name}Other{i}",
+                    values=other[1],
+                    **pair,
+                    reportsAccessLevel=other_level,
+                )
+            expected[name] = stale
+
+        parent = "hasEffectiveAccess"
+        for i, (level, prop) in enumerate(self.LEVELS.items()):
+            case(f"Level{i}", True, [level], [prop])
+            case(f"Supported{i}", False, [level], [prop, parent], (level, {}))
+        case("ParentOnly", True, [], [parent])
+        case("Gone", False, ["Write"], [])
+        # Current access at another level supports hasEffectiveAccess, but not canWrite.
+        case("OtherLevelKept", True, ["Write"], ["canWrite", "canRead", parent], ("Read", {}))
+        case("OtherLevelOnly", False, ["Write"], ["canRead", parent], ("Read", {}))
+        case("BothEnded", True, ["Write"], ["canWrite"], ("Write", self.ENDED))
+        # The levels of one finding are judged separately.
+        case("OneOfTwo", True, ["Read", "Write"], ["canRead", "canWrite", parent], ("Read", {}))
+        # An unknown level names no property, so other links between the two are not reported.
+        case("UnknownLevel", False, ["Full"], ["uses"])
+        # A current finding for another principal or resource is no support.
+        turtle += ":P a :IAMRole ; :canWrite :B ; :hasEffectiveAccess :B . :B a :S3Bucket . "
+        turtle += ":P :canWrite :B2 ; :hasEffectiveAccess :B2 . :B2 a :S3Bucket . "
+        turtle += ":P2 a :IAMRole ; :canWrite :B ; :hasEffectiveAccess :B . "
+        write = {"reportsAccessLevel": '"Write"'}
+        turtle += self.finding(
+            "Alone", values=self.ENDED, reportsPrincipal=":P", reportsResource=":B", **write
+        )
+        turtle += self.finding("SameP", reportsPrincipal=":P", reportsResource=":B2", **write)
+        turtle += self.finding("SameB", reportsPrincipal=":P2", reportsResource=":B", **write)
+        expected["Alone"] = True
+
+        found = self.results(turtle)
+        for node, stale in expected.items():
+            with self.subTest(node=node):
+                self.assertEqual(self.fired(found, node, "Warning", "StaleAccessShape"), stale)
+                # Never a violation: another source may still support the access.
+                bad_level = [("reportsAccessLevel", "Violation")] if node == "UnknownLevel" else []
+                self.assertEqual(self.reported(found, node), bad_level)
+
+    def test_evaluation_names_the_agent_that_ran_it(self):
+        found = self.results(
+            ":None a :AccessEvaluation . "
+            ":NotAgent a :AccessEvaluation ; prov:wasAssociatedWith :Bucket . :Bucket a :S3Bucket . "
+            ":Software a :AccessEvaluation ; prov:wasAssociatedWith :Tool . "
+            ":Tool a prov:SoftwareAgent . "
+            ":Analyzer a :AccessEvaluation ; prov:wasAssociatedWith :Aa . :Aa a :IAMAccessAnalyzer . "
+            ":Reviewer a :AccessEvaluation ; prov:wasAssociatedWith :Someone, :Tool . "
+            ":Someone a prov:Agent ."
+        )
+        for node in ("None", "NotAgent"):
+            with self.subTest(node=node):
+                self.assertTrue(self.fired(found, node, "Violation", "AccessEvaluationShape"))
+        for node in ("Software", "Analyzer", "Reviewer"):
+            with self.subTest(node=node):
+                self.assertEqual([r for r in found if r[0] == node], [])
+
+
 class TestSevenServiceShapesRejectBadData(ShapeCases):
     """REQ-055: the S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms
     shapes fire on bad data and accept good data.
