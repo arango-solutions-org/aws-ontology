@@ -364,6 +364,17 @@ class TestOntologyQuality(BaseOntologyTest):
         """REQ-054: the REQ-053 relationships have the stated domain, range and parent."""
         self.assert_relationships(self.SEVEN_SERVICE_PROPERTIES)
 
+    def test_identity_center_relationships(self):
+        """An account assignment links its permission set, principal, account and provisioned role."""
+        self.assert_relationships(
+            {
+                "assignsPermissionSet": ("AccountAssignment", "PermissionSet", None),
+                "assignsPrincipal": ("AccountAssignment", "IdentityCenterPrincipal", None),
+                "assignsToAccount": ("AccountAssignment", "AWSAccount", None),
+                "provisionsRole": ("AccountAssignment", "IAMRole", "manages"),
+            }
+        )
+
     def test_required_aws_classes(self):
         """Test that all required AWS classes from PRD are present."""
         required_classes = [

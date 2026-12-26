@@ -938,7 +938,17 @@
     :assignsPermissionSet :AdminPermissionSet ;
     :assignsPrincipal :JaneDoeSSOUser ;
     :assignsToAccount :ProductionAccount ;
-    :environment "production" . 
+    :provisionsRole :AdminPermissionSetRole ;
+    :environment "production" .
+
+# The role Identity Center created in the production account for AdminPermissionSet, with the
+# permission set's policies attached. Jane Doe's access runs through it.
+:AdminPermissionSetRole rdf:type :IAMRole ;
+    rdfs:label "Admin Permission Set Role (Production Account)" ;
+    :arn "arn:aws:iam::123456789012:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AdminPermissionSet_1234567890abcdef" ;
+    :hasPolicyAttachment :SecurityAuditPolicy ;
+    :environment "production" .
+
 # Structured policy statements for previously free-text-only policies
 # (mirrors each policy's existing :policyDocument, closes drift alert
 # aws-ontology_REQ-018-policy-statement-coverage). AWSManagedPolicy individuals

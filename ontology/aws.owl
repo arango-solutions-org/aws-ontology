@@ -3163,6 +3163,14 @@
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
     <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#manages"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#provisionsRole">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an account assignment to the IAM role (AWSReservedSSO_&lt;permission set name&gt;_&lt;suffix&gt;) that IAM Identity Center creates and manages in the target account to give the assigned principal the permission set's permissions. The role belongs to the permission set in that account, so every assignment of the same permission set to the same account shares it. See https://docs.aws.amazon.com/singlesignon/latest/userguide/referencingpermissionsets.html</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AccountAssignment"/>
+    <rdfs:label>provisions role</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IAMRole"/>
+    <rdfs:subPropertyOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#manages"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#publicIP">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:comment>Public IP address</rdfs:comment>

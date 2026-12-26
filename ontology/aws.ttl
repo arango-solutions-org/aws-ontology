@@ -1893,6 +1893,13 @@
     rdfs:domain :AccountAssignment ;
     rdfs:range :AWSAccount .
 
+:provisionsRole a owl:ObjectProperty ;
+    rdfs:label "provisions role" ;
+    rdfs:comment "Relates an account assignment to the IAM role (AWSReservedSSO_<permission set name>_<suffix>) that IAM Identity Center creates and manages in the target account to give the assigned principal the permission set's permissions. The role belongs to the permission set in that account, so every assignment of the same permission set to the same account shares it. See https://docs.aws.amazon.com/singlesignon/latest/userguide/referencingpermissionsets.html" ;
+    rdfs:subPropertyOf :manages ;
+    rdfs:domain :AccountAssignment ;
+    rdfs:range :IAMRole .
+
 ### Property hierarchy refinements
 # Ties existing specific relationships to the generic cross-cutting properties
 # (contains/uses/dependsOn) so transitive/general-purpose queries over the
