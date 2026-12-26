@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,770 triples** across **205 classes** and **344 properties**.
+This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,776 triples** across **205 classes** and **345 properties**.
 
 ## 🚀 Getting Started
 
@@ -31,12 +31,13 @@ open ontology/aws.owl
 - **IoT, Email & Workflows**: `IoTThing`, `IoTCertificate`, `IoTPolicy`, `IoTTopicRule`, `SESIdentity`, `MWAAEnvironment`
 - **Payment Cryptography**: `PaymentCryptographyKey`, `PaymentCryptographyAlias`
 
-### Object Properties (193 Properties)
+### Object Properties (194 Properties)
 - **Container Relationships**: `runsOnCluster`, `hasTaskDefinition`, `usesContainerImage`
 - **API Relationships**: `hasStage`, `triggersStepFunction`, `publishesToTopic`
 - **Temporal Relationships**: `createdBefore`, `replacedBy`, `migratedFrom`, `succeeds`
 - **Cost Relationships**: `incursChargeFor`, `optimizedBy`, `allocatesCostTo`
 - **Compliance Relationships**: `compliesWith`, `auditedBy`, `controlledBy`
+- **Identity Center Relationships**: `assignsPrincipal`, `assignsPermissionSet`, `assignsToAccount`, `provisionsRole`
 - **Deployment Relationships**: `provisionsResource`, `deploysStack`, `evaluatesComplianceOf`, `usesBuildProject`
 - **Analytics Relationships**: `usesDataSource`, `usesDataSet`, `connectsToDataStore`, `configuredFromTable`, `memberOfCollaboration`
 - **IoT, Email & Workflow Relationships**: `hasDeviceCertificate`, `hasIoTPolicy`, `routesMessagesTo`, `usesConfigurationSet`, `readsDagsFrom`
@@ -142,9 +143,9 @@ SELECT ?property WHERE {
 ## 📈 Ontology Metrics Validation
 
 Your ontology should show:
-- **Total Triples**: 2,770
+- **Total Triples**: 2,776
 - **Classes**: 205
-- **Object Properties**: 193
+- **Object Properties**: 194
 - **Data Properties**: 151
 
 ## 🔍 Troubleshooting

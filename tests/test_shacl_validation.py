@@ -212,6 +212,13 @@ class ShapeCases(unittest.TestCase):
             )
         return found
 
+    def fired(self, found, node, severity, shape):
+        """Whether `shape` reported `node` at `severity` (any path, including inverse paths)."""
+        return any(r[0] == node and r[2] == severity and r[3] == shape for r in found)
+
+    def from_shape(self, found, node, shape):
+        return [r for r in found if r[0] == node and r[3] == shape]
+
 
 class TestSecurityShapesRejectBadData(ShapeCases):
     """REQ-044: the security-analysis shapes must reject data that breaks AWS's limits.
@@ -534,6 +541,87 @@ class TestCodeBuildQuickSightShapesRejectBadData(ShapeCases):
         self.assertFalse(self.violations(found, "Max"))
 
 
+class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
+    """The shapes for the IAM role an account assignment provisions fire on bad data."""
+
+    ROLE = "arn:aws:iam::111122223333:role/"
+    SSO = ROLE + "aws-reserved/sso.amazonaws.com/"
+    SHAPE = "IdentityCenterProvisionedRoleShape"
+
+    def assignment(self, name, role, permission_set="PS", account="Prod"):
+        """An assignment of its own user, so that only the role link can be wrong."""
+        return (
+            f":{name} a :AccountAssignment ; :assignsPrincipal :{name}User ; "
+            f":assignsPermissionSet :{permission_set} ; :assignsToAccount :{account} ; "
+            f":provisionsRole {role} . :{name}User a :IdentityCenterUser . "
+            f":{permission_set} a :PermissionSet . :{account} a :AWSAccount . "
+        )
+
+    def test_assignment_provisions_at_most_one_iam_role(self):
+        found = self.results(
+            self.assignment("Two", ":R1, :R2")
+            + self.assignment("NotRole", ":U")
+            + self.assignment("Good", ":R1")
+            + ":R1 a :IAMRole . :R2 a :IAMRole . :U a :IAMUser . "
+            ":NoRole a :AccountAssignment ; :assignsPrincipal :GoodUser ; "
+            "    :assignsPermissionSet :PS ; :assignsToAccount :Prod ."
+        )
+        for node in ("Two", "NotRole"):
+            with self.subTest(node=node):
+                self.assertIn(
+                    (node, "provisionsRole", "Violation", "AccountAssignmentShape"), found
+                )
+        # A missing role is allowed: the APIs that list assignments don't return it.
+        for node in ("Good", "NoRole"):
+            with self.subTest(node=node):
+                self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
+
+    def test_shared_role_has_one_permission_set_and_one_account(self):
+        found = self.results(
+            # Two users assigned the same permission set in the same account share its role.
+            self.assignment("A1", ":Shared")
+            + self.assignment("A2", ":Shared")
+            + self.assignment("B1", ":TwoSets", permission_set="PS")
+            + self.assignment("B2", ":TwoSets", permission_set="OtherPS")
+            + self.assignment("C1", ":TwoAccounts", account="Prod")
+            + self.assignment("C2", ":TwoAccounts", account="Dev")
+            + ":Shared a :IAMRole . :TwoSets a :IAMRole . :TwoAccounts a :IAMRole ."
+        )
+        self.assertFalse(self.from_shape(found, "Shared", self.SHAPE))
+        for node in ("TwoSets", "TwoAccounts"):
+            with self.subTest(node=node):
+                self.assertTrue(self.fired(found, node, "Violation", self.SHAPE))
+
+    def test_provisioned_role_arn_is_an_identity_center_reserved_role(self):
+        good = {
+            "NoRegion": self.SSO + "AWSReservedSSO_Audit_1234567890abcdef",
+            "Region": self.SSO + "eu-west-2/AWSReservedSSO_Audit_1234567890abcdef",
+            "GovCloud": self.SSO.replace("arn:aws:", "arn:aws-us-gov:")
+            + "us-gov-west-1/AWSReservedSSO_Audit_1234567890abcdef",
+        }
+        bad = {
+            "Ordinary": self.ROLE + "LambdaExecutionRole",
+            "NoPath": self.ROLE + "AWSReservedSSO_Audit_1234567890abcdef",
+            "OtherName": self.SSO + "Audit_1234567890abcdef",
+            "ServiceRole": self.ROLE + "aws-service-role/sso.amazonaws.com/AWSServiceRoleForSSO",
+        }
+        found = self.results(
+            "".join(
+                self.assignment(f"{name}Assignment", f":{name}", permission_set=f"{name}PS")
+                + f':{name} a :IAMRole ; :arn "{arn}" . '
+                for name, arn in {**good, **bad}.items()
+            )
+            # Only provisioned roles are checked; any other role keeps its own name and path.
+            + f':Unlinked a :IAMRole ; :arn "{bad["Ordinary"]}" .'
+        )
+        for node in bad:
+            with self.subTest(node=node):
+                self.assertIn((node, "arn", "Violation", self.SHAPE), found)
+        for node in (*good, "Unlinked"):
+            with self.subTest(node=node):
+                self.assertFalse(self.from_shape(found, node, self.SHAPE))
+
+
 class TestSevenServiceShapesRejectBadData(ShapeCases):
     """REQ-055: the S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms
     shapes fire on bad data and accept good data.
@@ -541,13 +629,6 @@ class TestSevenServiceShapesRejectBadData(ShapeCases):
     The snippets carry no ARNs, so valid cases are checked for this round's shapes only
     (AWSResourceShape reports a missing ARN as a Warning).
     """
-
-    def fired(self, found, node, severity, shape):
-        """Whether `shape` reported `node` at `severity` (any path, including inverse paths)."""
-        return any(r[0] == node and r[2] == severity and r[3] == shape for r in found)
-
-    def from_shape(self, found, node, shape):
-        return [r for r in found if r[0] == node and r[3] == shape]
 
     def test_vector_index_is_in_one_bucket_with_a_dimension_from_1_to_4096(self):
         found = self.results(

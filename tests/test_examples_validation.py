@@ -394,6 +394,33 @@ class TestExamplesValidation(BaseOntologyTest):
                 self.assertTrue(str(bus_arn).endswith(f":event-bus/{name}"), str(bus_arn))
                 self.assertIn(f":rule/{name}/", str(rule_arn))
 
+    def test_identity_center_user_reaches_the_provisioned_role(self):
+        """The graph leads from an Identity Center user to the role that grants their access.
+
+        The role is in the assigned account, and holds the permission set's policies.
+        """
+        aws = self.aws
+        assignments = set(self.examples.subjects(aws["assignsPrincipal"], aws["JaneDoeSSOUser"]))
+        self.assertTrue(assignments, "JaneDoeSSOUser has no account assignment")
+        for assignment in assignments:
+            with self.subTest(assignment=str(assignment)):
+                role = self.examples.value(assignment, aws["provisionsRole"])
+                self.assertIsNotNone(role, f"{assignment} provisions no role")
+                self.assertIn((role, RDF.type, aws["IAMRole"]), self.examples)
+                account = self.examples.value(assignment, aws["assignsToAccount"])
+                account_id = str(self.examples.value(account, aws["arn"])).rsplit("/", 1)[-1]
+                role_arn = str(self.examples.value(role, aws["arn"]))
+                self.assertEqual(role_arn.split(":")[4], account_id)
+                permission_set = self.examples.value(assignment, aws["assignsPermissionSet"])
+                # hasPolicy and hasPolicyAttachment are equivalent properties.
+                granted, attached = (
+                    set(self.examples.objects(node, aws["hasPolicy"]))
+                    | set(self.examples.objects(node, aws["hasPolicyAttachment"]))
+                    for node in (permission_set, role)
+                )
+                self.assertTrue(granted, f"{permission_set} has no policies")
+                self.assertEqual(attached, granted)
+
     def test_example_arns_are_unique(self):
         """REQ-049: no two example resources share an ARN."""
         owners = {}

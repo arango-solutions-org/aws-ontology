@@ -104,6 +104,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment runs in the production VPC, and a Clean Rooms configured table shares the
   clickstream Glue table. Counts: 205 classes, 193 object properties, 151 datatype properties,
   2,770 triples, 266 examples.
+- **The IAM role behind an Identity Center assignment** (#13): `provisionsRole`
+  (`AccountAssignment` → `IAMRole`, sub-property of `manages`) links an account assignment to the
+  `AWSReservedSSO_…` role that IAM Identity Center
+  [creates in the account](https://docs.aws.amazon.com/singlesignon/latest/userguide/referencingpermissionsets.html).
+  The graph can now be followed from an Identity Center user to the role that grants their access;
+  the `JaneDoeSSOUser` example shows it. SHACL shapes allow at most one role per assignment, and
+  let assignments share a role only if they assign the same permission set to the same account.
+  They also check the role's reserved path and name. A missing role is not reported, because the
+  APIs that list assignments don't return it. Counts: 205 classes, 194 object properties, 151
+  datatype properties, 2,776 triples, 267 examples.
 - **PRD v2.9**: §3 Scope lists S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment
   Cryptography and Clean Rooms. New REQ-053 (the 17 classes, each with an example), REQ-054 (their
   relationships' domains, ranges and parents) and REQ-055 (the SHACL rules, with out-of-list
