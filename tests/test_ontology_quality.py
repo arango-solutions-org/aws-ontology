@@ -384,7 +384,7 @@ class TestOntologyQuality(BaseOntologyTest):
     )
 
     def test_principal_hierarchy(self):
-        """Identities and accounts are principals; so are four kinds that are not AWS resources."""
+        """REQ-058: identities and accounts are principals; so are four kinds that are not AWS resources."""
         principal = self.aws["Principal"]
         for name in (
             "IAMUser",

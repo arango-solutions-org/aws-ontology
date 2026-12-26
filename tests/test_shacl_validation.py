@@ -694,7 +694,7 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
 
 
 class TestPrincipalShapesRejectBadData(ShapeCases):
-    """The shapes for principals without an ARN fire on bad data and accept good data."""
+    """REQ-059: the shapes for principals without an ARN fire on bad data and accept good data."""
 
     CLASSES = {
         "ServicePrincipal": "lambda.amazonaws.com",
