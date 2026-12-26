@@ -1020,16 +1020,15 @@
                 $this <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> ?principal .
                 $this <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?resource .
                 {
-                    BIND(<https://w3id.org/arango-solutions/aws-ontology#hasEffectiveAccess> AS ?property)
+                    BIND("hasEffectiveAccess" AS ?name)
                 } UNION {
                     $this <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?level .
-                    BIND(IF(STR(?level) = "List", <https://w3id.org/arango-solutions/aws-ontology#canList>,
-                         IF(STR(?level) = "Read", <https://w3id.org/arango-solutions/aws-ontology#canRead>,
-                         IF(STR(?level) = "Write", <https://w3id.org/arango-solutions/aws-ontology#canWrite>,
-                         IF(STR(?level) = "Permissions management", <https://w3id.org/arango-solutions/aws-ontology#canManagePermissions>,
-                         IF(STR(?level) = "Tagging", <https://w3id.org/arango-solutions/aws-ontology#canTag>, ?none))))) AS ?property)
-                    FILTER(BOUND(?property))
+                    BIND(STRBEFORE(STRAFTER(
+                        ";List=canList;Read=canRead;Write=canWrite;Permissions management=canManagePermissions;Tagging=canTag;",
+                        CONCAT(";", STR(?level), "=")), ";") AS ?name)
+                    FILTER(?name != "")
                 }
+                BIND(IRI(CONCAT("https://w3id.org/arango-solutions/aws-ontology#", ?name)) AS ?property)
                 FILTER NOT EXISTS { $this <http://www.w3.org/ns/prov#invalidatedAtTime> ?ended }
                 FILTER NOT EXISTS { ?principal ?property ?resource }
             }
@@ -1037,54 +1036,59 @@
     ] .
 
 # Access that is still recorded although every finding that reported it has ended.
-# - can*: the ended finding reported this level, or no level at all (then all access had ended), and
+# - can*: an ended finding reported this level, or no level at all (then all access had ended), and
 #   no current finding reports it. A current finding without a level says only that there is still
 #   access, which is enough to answer an ended finding that had no level either.
 # - hasEffectiveAccess: no current finding is about this principal and resource, and no can* property
 #   is left. While one is left, REQ-045 needs hasEffectiveAccess beside it.
+# The focus node is the principal and the value is the resource. Checking each recorded access once,
+# rather than each ended finding, keeps this fast when findings accumulate, and warns once per access.
 :StaleAccessShape a sh:NodeShape ;
-    sh:targetClass :AccessFinding ;
+    sh:targetObjectsOf :reportsPrincipal ;
     sh:severity sh:Warning ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "The finding has ended and no current finding reports the same access, but its principal still has {?property} to its resource. Remove it, unless another source supports it." ;
+        sh:message "Every finding that reported this access has ended, but the principal still has {?property} to {?value}. Remove it, unless another source supports it." ;
         sh:select """
-            SELECT DISTINCT $this ?property WHERE {
-                $this <http://www.w3.org/ns/prov#invalidatedAtTime> ?ended .
-                $this <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> ?principal .
-                $this <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?resource .
-                OPTIONAL { $this <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?reported }
-                ?principal ?property ?resource .
-                FILTER(?property IN (<https://w3id.org/arango-solutions/aws-ontology#hasEffectiveAccess>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canList>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canRead>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canWrite>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canManagePermissions>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canTag>))
-                BIND(IF(?property = <https://w3id.org/arango-solutions/aws-ontology#canList>, "List",
-                     IF(?property = <https://w3id.org/arango-solutions/aws-ontology#canRead>, "Read",
-                     IF(?property = <https://w3id.org/arango-solutions/aws-ontology#canWrite>, "Write",
-                     IF(?property = <https://w3id.org/arango-solutions/aws-ontology#canManagePermissions>, "Permissions management",
-                     IF(?property = <https://w3id.org/arango-solutions/aws-ontology#canTag>, "Tagging",
-                     "any"))))) AS ?level)
-                FILTER(?level = "any" || !BOUND(?reported) || STR(?reported) = ?level)
+            SELECT $this ?property ?value WHERE {
+                $this ?property ?value .
+                FILTER(STRSTARTS(STR(?property), "https://w3id.org/arango-solutions/aws-ontology#"))
+                BIND(STRBEFORE(STRAFTER(
+                    ";canList=List;canRead=Read;canWrite=Write;canManagePermissions=Permissions management;canTag=Tagging;hasEffectiveAccess=any;",
+                    CONCAT(";", STRAFTER(STR(?property), "#"), "=")), ";") AS ?level)
+                FILTER(?level != "")
                 FILTER(?level != "any" || NOT EXISTS {
-                    ?principal ?specific ?resource .
-                    FILTER(?specific IN (<https://w3id.org/arango-solutions/aws-ontology#canList>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canRead>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canWrite>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canManagePermissions>,
-                    <https://w3id.org/arango-solutions/aws-ontology#canTag>))
+                    $this ?specific ?value .
+                    FILTER(REGEX(STR(?specific), "^https://w3id.org/arango-solutions/aws-ontology#can(List|Read|Write|ManagePermissions|Tag)$"))
                 })
+                FILTER EXISTS {
+                    ?past <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> $this .
+                    ?past <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?value .
+                    ?past <http://www.w3.org/ns/prov#invalidatedAtTime> ?ended .
+                    OPTIONAL { ?past <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?pastLevel }
+                    FILTER(?level = "any" || !BOUND(?pastLevel) || STR(?pastLevel) = ?level)
+                }
                 FILTER NOT EXISTS {
-                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> ?principal .
-                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?resource .
+                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> $this .
+                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?value .
                     OPTIONAL { ?current <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?currentLevel }
                     OPTIONAL { ?current <http://www.w3.org/ns/prov#invalidatedAtTime> ?currentEnded }
                     FILTER(!BOUND(?currentEnded))
-                    FILTER(?level = "any" || STR(?currentLevel) = ?level
-                        || (!BOUND(?currentLevel) && !BOUND(?reported)))
+                    FILTER(?level = "any" || STR(?currentLevel) = ?level)
                 }
+                FILTER(?level = "any" || EXISTS {
+                    ?past <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> $this .
+                    ?past <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?value .
+                    ?past <http://www.w3.org/ns/prov#invalidatedAtTime> ?ended .
+                    ?past <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?pastLevel .
+                    FILTER(STR(?pastLevel) = ?level)
+                } || NOT EXISTS {
+                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal> $this .
+                    ?current <https://w3id.org/arango-solutions/aws-ontology#reportsResource> ?value .
+                    OPTIONAL { ?current <https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel> ?currentLevel }
+                    OPTIONAL { ?current <http://www.w3.org/ns/prov#invalidatedAtTime> ?currentEnded }
+                    FILTER(!BOUND(?currentEnded) && !BOUND(?currentLevel))
+                })
             }
         """ ;
     ] .

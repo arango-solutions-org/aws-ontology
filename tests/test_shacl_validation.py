@@ -1096,34 +1096,58 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         found = self.results(turtle)
         for node, stale in expected.items():
             with self.subTest(node=node):
-                self.assertEqual(self.fired(found, node, "Warning", "StaleAccessShape"), stale)
+                principal = "P" if node == "Alone" else f"{node}Role"
+                self.assertEqual(self.fired(found, principal, "Warning", "StaleAccessShape"), stale)
                 # Never a violation: another source may still support the access.
                 bad_level = [("reportsAccessLevel", "Violation")] if node == "UnknownLevel" else []
                 self.assertEqual(self.reported(found, node), bad_level)
 
+    def stale_warnings(self, turtle):
+        """(principal, resource, message) for each StaleAccessShape result."""
+        data = self.ontology_graph + Graph().parse(
+            data=self.PREFIXES + self.NODES + turtle, format="turtle"
+        )
+        _, report, _ = validate(data, shacl_graph=self.shapes_graph, allow_warnings=True)
+        return [
+            (
+                str(report.value(result, SH.focusNode)).split("#")[-1],
+                str(report.value(result, SH.value)).split("#")[-1],
+                str(report.value(result, SH.resultMessage)),
+            )
+            for result in report.subjects(SH.sourceShape, self.STALE)
+        ]
+
     def test_stale_warning_names_the_property_to_remove(self):
         """hasEffectiveAccess is named only once no can* property is left that needs it."""
-        messages = {}
-        for name, properties in (("Specific", ":canWrite, :canRead"), ("Last", "")):
-            links = "".join(f":User {p.strip()} :Bucket . " for p in properties.split(",") if p)
-            data = self.ontology_graph + Graph().parse(
-                data=self.PREFIXES
-                + self.NODES
-                + links
-                + ":User :hasEffectiveAccess :Bucket . "
-                + self.finding("Ended", values=self.ENDED, reportsAccessLevel='"Write"'),
-                format="turtle",
+        write = self.finding("Ended", values=self.ENDED, reportsAccessLevel='"Write"')
+        parent = ":User :hasEffectiveAccess :Bucket . "
+        cases = {
+            "canWrite": ":User :canWrite :Bucket ; :canRead :Bucket . ",
+            "hasEffectiveAccess": "",
+        }
+        for prop, links in cases.items():
+            with self.subTest(prop=prop):
+                warnings = self.stale_warnings(parent + links + write)
+                self.assertEqual([w[:2] for w in warnings], [("User", "Bucket")])
+                self.assertIn(f"#{prop} ", warnings[0][2])
+
+    def test_stale_access_is_reported_once_however_long_its_history(self):
+        """Each run closes a tool's earlier finding, so ended findings accumulate."""
+        access = ":User :canWrite :Bucket, :Bucket2 ; :hasEffectiveAccess :Bucket, :Bucket2 . "
+        history = "".join(
+            self.finding(
+                f"{bucket}Ended{i}",
+                values=self.ENDED,
+                reportsResource=f":{bucket}",
+                reportsAccessLevel='"Write"',
             )
-            _, report, _ = validate(data, shacl_graph=self.shapes_graph, allow_warnings=True)
-            messages[name] = [
-                str(report.value(result, SH.resultMessage))
-                for result in report.subjects(SH.resultSeverity, SH.Warning)
-                if (result, SH.sourceShape, self.STALE) in report
-            ]
-        self.assertEqual(len(messages["Specific"]), 1, messages)
-        self.assertIn("#canWrite", messages["Specific"][0])
-        self.assertEqual(len(messages["Last"]), 1, messages)
-        self.assertIn("#hasEffectiveAccess", messages["Last"][0])
+            for bucket in ("Bucket", "Bucket2")
+            for i in range(5)
+        )
+        current = self.finding("Now", reportsResource=":Bucket2", reportsAccessLevel='"Write"')
+        self.assertEqual(
+            [w[:2] for w in self.stale_warnings(access + history + current)], [("User", "Bucket")]
+        )
 
     def test_evaluation_names_the_agent_that_ran_it(self):
         found = self.results(
