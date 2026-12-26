@@ -288,9 +288,58 @@ SELECT ?class1 ?class2 WHERE {
 }
 ```
 
+## 🔍 Access Provenance Queries
+
+These need instance data, such as `ontology/examples.ttl`.
+
+### 21. Who Can Access What, and Which Tool Said So
+```sparql
+PREFIX : <https://w3id.org/arango-solutions/aws-ontology#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?principal ?level ?resource ?tool ?when WHERE {
+  ?finding a :AccessFinding ;
+           :reportsPrincipal ?principal ;
+           :reportsResource ?resource ;
+           prov:generatedAtTime ?when ;
+           prov:wasGeneratedBy/prov:wasAssociatedWith ?tool .
+  OPTIONAL { ?finding :reportsAccessLevel ?level }
+  FILTER NOT EXISTS { ?finding prov:invalidatedAtTime ?ended }
+}
+ORDER BY ?resource ?principal ?level
+```
+
+### 22. Access With No Known Provenance
+Each access level is checked on its own: a current finding for Read doesn't explain a `canWrite`.
+```sparql
+PREFIX : <https://w3id.org/arango-solutions/aws-ontology#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?principal ?property ?resource WHERE {
+  VALUES (?property ?level) {
+    (:hasEffectiveAccess "any")
+    (:canList "List")
+    (:canRead "Read")
+    (:canWrite "Write")
+    (:canManagePermissions "Permissions management")
+    (:canTag "Tagging")
+  }
+  ?principal ?property ?resource .
+  FILTER NOT EXISTS {
+    ?finding :reportsPrincipal ?principal ;
+             :reportsResource ?resource .
+    OPTIONAL { ?finding :reportsAccessLevel ?reported }
+    OPTIONAL { ?finding prov:invalidatedAtTime ?ended }
+    FILTER(!BOUND(?ended))
+    FILTER(?level = "any" || STR(?reported) = ?level)
+  }
+}
+ORDER BY ?resource ?principal ?property
+```
+
 ## 🧪 Testing & Validation Queries
 
-### 21. Count Resources by Type
+### 23. Count Resources by Type
 ```sparql
 PREFIX : <https://w3id.org/arango-solutions/aws-ontology#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
@@ -305,7 +354,7 @@ GROUP BY ?resourceType
 ORDER BY DESC(?count)
 ```
 
-### 22. Verify Ontology Completeness
+### 24. Verify Ontology Completeness
 ```sparql
 PREFIX : <https://w3id.org/arango-solutions/aws-ontology#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>

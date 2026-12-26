@@ -9,9 +9,9 @@ A comprehensive semantic ontology for Amazon Web Services (AWS) resources and th
 
 The AWS Ontology is a semantic web resource that:
 
-- **Models 211 AWS resource classes** across compute, storage, networking, containers, API services, generative AI, workforce and consumer identity, governance, detective security, DNS, caching, analytics, IoT, email, payment cryptography, data collaboration, and deployment
-- **Defines 194 object properties and 152 datatype properties**, including temporal, cost, and compliance relationships
-- **Ships 273 example instances** with sanitized, realistic AWS configurations
+- **Models 213 AWS classes** across compute, storage, networking, containers, API services, generative AI, workforce and consumer identity, governance, detective security, DNS, caching, analytics, IoT, email, payment cryptography, data collaboration, and deployment
+- **Defines 196 object properties and 153 datatype properties**, including temporal, cost, and compliance relationships
+- **Ships 285 example instances** with sanitized, realistic AWS configurations
 - **Is published in two synchronized serializations** (Turtle and RDF/XML), verified triple-for-triple identical
 - **Includes semantic constraints** (cardinality restrictions, disjoint categories, inverse and sub-properties) and SHACL shapes for closed-world validation of instance data
 - **Is verified in CI** by the HermiT OWL 2 DL reasoner (ontology + examples are consistent), SHACL validation, and a test suite
@@ -20,11 +20,14 @@ The AWS Ontology is a semantic web resource that:
 
 | Metric | Count |
 |--------|-------|
-| **Total Triples** | 2,814 |
-| **Classes** | 211 |
-| **Object Properties** | 194 |
-| **Datatype Properties** | 152 |
-| **Example Instances** | 273 |
+| **Total Triples** | 2,890 |
+| **Classes** | 213 |
+| **Object Properties** | 196 |
+| **Datatype Properties** | 153 |
+| **Example Instances** | 285 |
+
+Classes and properties count this ontology's own terms. It also declares the 4 classes and 5
+properties it uses from [PROV-O](https://www.w3.org/TR/prov-o/), which tools such as Protégé include.
 
 ## Namespace and Versioning
 
@@ -162,6 +165,7 @@ graph TB
 - **Workforce Identity**: IAM Identity Center Instances, Permission Sets, Account Assignments
 - **Consumer Identity**: Cognito User/Identity Pools, Identity Providers (SAML/OIDC/social), IAM SAML/OIDC Providers
 - **Principals**: IAM identities, accounts and Identity Center users and groups, plus service, public, federated and canonical-user principals, which have no ARN
+- **Access Provenance**: access findings that record which tool worked out who can access what, when, and from which policies (PROV-O)
 - **Governance**: Organizations, Organizational Units, Control Tower Landing Zones
 - **Detective Security**: GuardDuty Detectors & Findings, Security Hub & Standards Subscriptions
 - **Container Services**: ECS, EKS, Fargate, ECR
@@ -266,8 +270,8 @@ open ontology/aws.owl
 ```
 
 **Key Protégé Features:**
-- **Class Hierarchy**: Browse 211 AWS resource classes
-- **Object Properties**: Explore 194 relationship types
+- **Class Hierarchy**: Browse 213 AWS classes
+- **Object Properties**: Explore 196 relationship types
 - **Reasoning**: Validate with HermiT reasoner
 - **OntoGraf**: Visualize relationships graphically
 - **SPARQL**: Test queries from our examples

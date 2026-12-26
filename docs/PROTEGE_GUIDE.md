@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,814 triples** across **211 classes** and **346 properties**.
+This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,890 triples** across **217 classes** and **354 properties**, including the 4 classes and 5 properties it uses from PROV-O.
 
 ## 🚀 Getting Started
 
@@ -20,7 +20,7 @@ open ontology/aws.owl
 
 ## 📊 What You'll Find
 
-### Class Hierarchy (211 Classes)
+### Class Hierarchy (217 Classes)
 - **Base Resources**: `ComputeResource`, `StorageResource`, `NetworkingResource`, `IntegrationResource`, `DeploymentResource`
 - **Container Services**: `ECSCluster`, `EKSCluster`, `FargateService`, `ECRRepository`
 - **API & Integration**: `APIGateway`, `StepFunction`, `EventBridge`, `SNSTopic`, `SQSQueue`
@@ -30,23 +30,26 @@ open ontology/aws.owl
 - **Vector & Table Storage**: `S3VectorBucket`, `S3VectorIndex`, `S3TableBucket`, `S3Table`
 - **IoT, Email & Workflows**: `IoTThing`, `IoTCertificate`, `IoTPolicy`, `IoTTopicRule`, `SESIdentity`, `MWAAEnvironment`
 - **Principals Without an ARN**: `ServicePrincipal`, `PublicPrincipal`, `FederatedPrincipal`, `CanonicalUserPrincipal`
+- **Access Provenance**: `AccessFinding`, `AccessEvaluation`
 - **Payment Cryptography**: `PaymentCryptographyKey`, `PaymentCryptographyAlias`
 
-### Object Properties (194 Properties)
+### Object Properties (199 Properties)
 - **Container Relationships**: `runsOnCluster`, `hasTaskDefinition`, `usesContainerImage`
 - **API Relationships**: `hasStage`, `triggersStepFunction`, `publishesToTopic`
 - **Temporal Relationships**: `createdBefore`, `replacedBy`, `migratedFrom`, `succeeds`
 - **Cost Relationships**: `incursChargeFor`, `optimizedBy`, `allocatesCostTo`
 - **Compliance Relationships**: `compliesWith`, `auditedBy`, `controlledBy`
 - **Identity Center Relationships**: `assignsPrincipal`, `assignsPermissionSet`, `assignsToAccount`, `provisionsRole`
+- **Access Provenance**: `reportsPrincipal`, `reportsResource`, `prov:wasGeneratedBy`, `prov:wasDerivedFrom`, `prov:wasAssociatedWith`
 - **Deployment Relationships**: `provisionsResource`, `deploysStack`, `evaluatesComplianceOf`, `usesBuildProject`
 - **Analytics Relationships**: `usesDataSource`, `usesDataSet`, `connectsToDataStore`, `configuredFromTable`, `memberOfCollaboration`
 - **IoT, Email & Workflow Relationships**: `hasDeviceCertificate`, `hasIoTPolicy`, `routesMessagesTo`, `usesConfigurationSet`, `readsDagsFrom`
 
-### Data Properties (152 Properties)
+### Data Properties (155 Properties)
 - **Temporal**: `lastModifiedDate`, `deprecatedDate`, `retentionPeriodDays`
 - **Cost**: `monthlyCostUSD`, `costCenter`, `billingMode`, `budgetAllocated`
 - **Compliance**: `complianceStatus`, `dataClassification`, `encryptionRequired`
+- **Access Provenance**: `reportsAccessLevel`, `prov:generatedAtTime`, `prov:invalidatedAtTime`
 
 ## 🔧 Essential Protégé Workflows
 
@@ -144,10 +147,10 @@ SELECT ?property WHERE {
 ## 📈 Ontology Metrics Validation
 
 Your ontology should show:
-- **Total Triples**: 2,814
-- **Classes**: 211
-- **Object Properties**: 194
-- **Data Properties**: 152
+- **Total Triples**: 2,890
+- **Classes**: 217
+- **Object Properties**: 199
+- **Data Properties**: 155
 
 ## 🔍 Troubleshooting
 
