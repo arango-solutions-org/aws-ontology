@@ -693,6 +693,98 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
                 self.assertFalse(self.from_shape(found, node, self.SHAPE))
 
 
+class TestPrincipalShapesRejectBadData(ShapeCases):
+    """The shapes for principals without an ARN fire on bad data and accept good data."""
+
+    CLASSES = {
+        "ServicePrincipal": "lambda.amazonaws.com",
+        "PublicPrincipal": "*",
+        "FederatedPrincipal": "accounts.google.com",
+        "CanonicalUserPrincipal": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be",
+    }
+
+    def test_each_kind_has_exactly_one_string_identifier_and_no_arn(self):
+        lines = []
+        for cls, good in self.CLASSES.items():
+            lines += [
+                f':Good{cls} a :{cls} ; :principalIdentifier "{good}" .',
+                f":None{cls} a :{cls} .",
+                f':Two{cls} a :{cls} ; :principalIdentifier "{good}", "{good}2" .',
+                f":Number{cls} a :{cls} ; :principalIdentifier 123456789012 .",
+                f':Arn{cls} a :{cls} ; :principalIdentifier "{good}" ; '
+                '    :arn "arn:aws:iam::123456789012:role/R" .',
+            ]
+        found = self.results(" ".join(lines))
+        for cls in self.CLASSES:
+            for case in ("None", "Two", "Number"):
+                with self.subTest(cls=cls, case=case):
+                    self.assertIn(
+                        (
+                            f"{case}{cls}",
+                            "principalIdentifier",
+                            "Violation",
+                            "NonResourcePrincipalShape",
+                        ),
+                        found,
+                    )
+            with self.subTest(cls=cls, case="Arn"):
+                self.assertIn((f"Arn{cls}", "arn", "Violation", "NonResourcePrincipalShape"), found)
+            # Nothing at all is reported for a good one: no AWSResourceShape warning for the ARN.
+            with self.subTest(cls=cls, case="Good"):
+                self.assertEqual([r for r in found if r[0] == f"Good{cls}"], [])
+
+    def test_public_principal_is_the_wildcard(self):
+        found = self.results(
+            ':P a :PublicPrincipal ; :principalIdentifier "123456789012" . '
+            ':Q a :PublicPrincipal ; :principalIdentifier "*.example.com" . '
+            ':Typed a :PublicPrincipal ; :principalIdentifier "*"^^xsd:string .'
+        )
+        for node in ("P", "Q"):
+            with self.subTest(node=node):
+                self.assertIn(
+                    (node, "principalIdentifier", "Violation", "PublicPrincipalShape"), found
+                )
+        self.assertEqual([r for r in found if r[0] == "Typed"], [])
+
+    def test_unusual_service_and_federated_identifiers_warn(self):
+        cases = {
+            "ServicePrincipal": (
+                [
+                    "s3.ap-east-1.amazonaws.com",
+                    "ecs-tasks.amazonaws.com",
+                    "ec2.amazonaws.com.cn",
+                ],
+                ["*", "lambda", "lambda.amazonaws.com.evil.example", "lambda-amazonaws-com"],
+            ),
+            "FederatedPrincipal": (
+                [
+                    "cognito-identity.amazonaws.com",
+                    "www.amazon.com",
+                    "graph.facebook.com",
+                    "arn:aws:iam::123456789012:saml-provider/CorporateADFS",
+                    "arn:aws-us-gov:iam::123456789012:oidc-provider/token.example.com/path",
+                ],
+                ["*", "github.com", "arn:aws:iam::123456789012:role/R", "accounts.google.com.x"],
+            ),
+        }
+        for cls, (usual, unusual) in cases.items():
+            values = usual + unusual
+            found = self.results(
+                " ".join(
+                    f':N{i} a :{cls} ; :principalIdentifier "{value}" .'
+                    for i, value in enumerate(values)
+                )
+            )
+            for i, value in enumerate(values):
+                with self.subTest(cls=cls, value=value):
+                    expected = (
+                        [(f"N{i}", "principalIdentifier", "Warning", f"{cls}Shape")]
+                        if value in unusual
+                        else []
+                    )
+                    self.assertEqual([r for r in found if r[0] == f"N{i}"], expected)
+
+
 class TestSevenServiceShapesRejectBadData(ShapeCases):
     """REQ-055: the S3 Vectors, S3 Tables, MWAA, IoT, SES, Payment Cryptography and Clean Rooms
     shapes fire on bad data and accept good data.

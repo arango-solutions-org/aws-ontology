@@ -114,6 +114,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They also check the role's reserved path and name, and that it is in the assigned account. A missing role is not reported, because the
   APIs that list assignments don't return it. Counts: 205 classes, 194 object properties, 151
   datatype properties, 2,776 triples, 267 examples.
+- **Principals, including those without an ARN** (#14): `Principal` is a new superclass of IAM
+  identities, Identity Center users and groups, and AWS accounts, and the new domain of
+  `hasEffectiveAccess` (previously `AWSResource`). `NonResourcePrincipal`, disjoint with
+  `AWSResource`, covers the
+  [principals that have no ARN](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html):
+  `ServicePrincipal` (`lambda.amazonaws.com`), `PublicPrincipal` (`*`), `FederatedPrincipal` (SAML
+  and OIDC) and `CanonicalUserPrincipal`. Each is identified by `principalIdentifier`, the value
+  that names it in a policy. SHACL shapes require exactly one identifier and no ARN, require the
+  public principal's to be `*`, and warn about unusual service and federated identifiers.
+  Existing data stays valid. One inference changes: the subject of `hasEffectiveAccess` is now
+  inferred to be a `Principal`, not an `AWSResource`. Counts: 211 classes, 194 object properties,
+  152 datatype properties, 2,814 triples, 273 examples.
 - **PRD v2.10**: new REQ-056 (the relationships from an Identity Center account assignment to its
   permission set, principal, account and provisioned role, and an example path from a user to that
   role) and REQ-057 (their SHACL rules). The tests from #44 cite them, and a new test checks that

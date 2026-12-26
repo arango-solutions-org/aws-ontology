@@ -82,6 +82,7 @@
     <rdfs:comment>An AWS account that can contain multiple services and resources</rdfs:comment>
     <rdfs:label>AWS Account</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#AWSManagedPolicy">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -210,6 +211,12 @@
     <rdfs:comment>An Amazon Bedrock knowledge base providing retrieval-augmented generation over ingested data sources</rdfs:comment>
     <rdfs:label>Bedrock Knowledge Base</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AIResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CanonicalUserPrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A principal known only by its canonical user ID, an obfuscated form of an AWS account ID that Amazon S3 accepts in bucket policies and access control lists. When the account is known, record its access against the AWSAccount instead. See https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-identifiers.html</rdfs:comment>
+    <rdfs:label>Canonical User Principal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#CleanRoomsAnalysisTemplate">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -640,6 +647,13 @@
     <rdfs:label>Fargate Service</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#ComputeResource"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#FederatedPrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The users or workloads that sign in through a SAML or OIDC identity provider, identified by the ARN of the IAM SAML or OIDC provider, or by the domain of a provider built in to AWS (e.g. accounts.google.com). The provider itself is an IAMSAMLProvider or IAMOIDCProvider. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-federated-web-identity</rdfs:comment>
+    <rdfs:label>Federated Principal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CanonicalUserPrincipal"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#FoundationModel">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>An Amazon Bedrock foundation model available for invocation</rdfs:comment>
@@ -711,6 +725,7 @@
     <rdfs:comment>An IAM identity: a user, user group, or role -- the IAM resources that permission policies can be attached to</rdfs:comment>
     <rdfs:label>IAM Identity</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IdentityResource"/>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IAMInstanceProfile">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -786,6 +801,7 @@
     <rdfs:comment>Abstract base class for Identity Center directory principals (users and groups)</rdfs:comment>
     <rdfs:label>Identity Center Principal</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IdentityResource"/>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IdentityCenterUser">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -970,6 +986,13 @@
     <skos:prefLabel>Networking Resource</skos:prefLabel>
     <skos:topConceptOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResourceCategoryScheme"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Abstract base class for principals that are not AWS resources. They have no ARN of their own and are identified by the value that names them in a policy's Principal element (principalIdentifier)</rdfs:comment>
+    <rdfs:label>Non-Resource Principal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#OpenSearchDomain">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A managed Amazon OpenSearch Service domain (search and analytics cluster)</rdfs:comment>
@@ -1026,11 +1049,24 @@
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IdentityResource"/>
     <rdfs:subClassOf rdf:nodeID="cb250860ea058ea717ddb2a13a6b09fd633abec23c6d8fb4652a55a88760bfe6837"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#Principal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Someone or something whose access to AWS resources can be evaluated: an IAM identity, an Identity Center user or group, an AWS account, or a principal that is not an AWS resource. Broader than the Principal element of an AWS policy, which cannot name a user group: a group is included because access can be recorded for what its members inherit through it. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html</rdfs:comment>
+    <rdfs:label>Principal</rdfs:label>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#PrivateCertificateAuthority">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A root or subordinate certificate authority hosted by AWS Private Certificate Authority, issuing private certificates for internal workloads</rdfs:comment>
     <rdfs:label>Private Certificate Authority</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#PublicPrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>All principals, including anonymous users: the wildcard * in a policy's Principal element. Access recorded for it is public access. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-anonymous</rdfs:comment>
+    <rdfs:label>Public Principal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CanonicalUserPrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#FederatedPrincipal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#QuickSightAnalysis">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -1285,6 +1321,15 @@
     <rdfs:comment>An AWS Organizations service control policy</rdfs:comment>
     <rdfs:label>Service Control Policy</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#IAMPolicy"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#ServicePrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An AWS service acting as a principal, identified by a name such as lambda.amazonaws.com or, for some cross-Region requests, s3.ap-east-1.amazonaws.com. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-services</rdfs:comment>
+    <rdfs:label>Service Principal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CanonicalUserPrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#FederatedPrincipal"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#PublicPrincipal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#StepFunction">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -2312,7 +2357,7 @@
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#hasEffectiveAccess">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:comment>Derived: after policy evaluation, the principal is allowed at least one action on the resource. For an IAM group, this is the access its members inherit through it. Not an AWS attribute; computed from policies, boundaries, SCPs and role assumption.</rdfs:comment>
-    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
     <rdfs:label>has effective access</rdfs:label>
     <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
   </rdf:Description>
@@ -3112,6 +3157,13 @@
     <rdfs:comment>CloudFront price class</rdfs:comment>
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CloudFrontDistribution"/>
     <rdfs:label>price class</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#principalIdentifier">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>The value that names a principal without an ARN of its own in a policy's Principal element: a service name (lambda.amazonaws.com), *, an identity provider's ARN or domain, or a canonical user ID</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#NonResourcePrincipal"/>
+    <rdfs:label>principal identifier</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#privateIpAddress">

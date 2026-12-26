@@ -1819,3 +1819,42 @@
     :canManagePermissions :CompanyArtifacts ;
     :canTag :CompanyArtifacts ;
     :hasEffectiveAccess :CompanyArtifacts .
+
+# Principals that are not AWS resources, with the access policy evaluation reports for them
+:PublicDownloadsBucket rdf:type :S3Bucket ;
+    rdfs:label "Public Downloads Bucket" ;
+    :arn "arn:aws:s3:::example-public-downloads" ;
+    :isPubliclyAccessible "true"^^xsd:boolean .
+
+# The bucket's policy allows s3:GetObject to *.
+:Everyone rdf:type :PublicPrincipal ;
+    rdfs:label "Everyone (public)" ;
+    :principalIdentifier "*"^^xsd:string ;
+    :canRead :PublicDownloadsBucket ;
+    :hasEffectiveAccess :PublicDownloadsBucket .
+
+# The bucket's access control list grants READ (list the bucket) to this canonical user.
+:MediaPartnerCanonicalUser rdf:type :CanonicalUserPrincipal ;
+    rdfs:label "Media Partner (canonical user)" ;
+    :principalIdentifier "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"^^xsd:string ;
+    :canList :PublicDownloadsBucket ;
+    :hasEffectiveAccess :PublicDownloadsBucket .
+
+# The topic's policy lets SES publish email delivery events to it (sns:Publish).
+:SESServicePrincipal rdf:type :ServicePrincipal ;
+    rdfs:label "Amazon SES (service principal)" ;
+    :principalIdentifier "ses.amazonaws.com"^^xsd:string ;
+    :canWrite :EmailDeliveryEventsTopic ;
+    :hasEffectiveAccess :EmailDeliveryEventsTopic .
+
+# The role's trust policy lets workflows that sign in through GitHubActionsOIDCProvider assume it.
+# AWS gives sts:AssumeRoleWithWebIdentity the Write access level.
+:GitHubActionsWorkflows rdf:type :FederatedPrincipal ;
+    rdfs:label "GitHub Actions Workflows (federated)" ;
+    :principalIdentifier "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"^^xsd:string ;
+    :canWrite :GitHubActionsDeployRole ;
+    :hasEffectiveAccess :GitHubActionsDeployRole .
+
+:GitHubActionsDeployRole rdf:type :IAMRole ;
+    rdfs:label "GitHub Actions Deploy Role" ;
+    :arn "arn:aws:iam::123456789012:role/GitHubActionsDeployRole" .
