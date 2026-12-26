@@ -7,6 +7,11 @@
 > [`tools/propose_ontology_updates.py`](../tools/propose_ontology_updates.py) and
 > [`automation/README.md`](../automation/README.md). Requires an `OPENAI_API_KEY` (or `ANTHROPIC_API_KEY`) repo secret.
 > This guide is kept for reference; new setups should use the GitHub Actions workflow instead.
+>
+> **The daemon does not start.** `make schedule-daemon`, and the systemd and Docker options that run
+> it, crash while setting up the monthly task (see the known bugs in
+> [`automation/README.md`](../automation/README.md)). Running a single `daily` or `weekly` task, for
+> example from cron, does not go through that code.
 
 This guide covers all automation options for the AWS Ontology project, including scheduling, monitoring, and deployment strategies.
 
@@ -48,7 +53,7 @@ make schedule-weekly  # Weekly comprehensive report
 
 ## Deployment Options
 
-### Option 1: Python Scheduler (Recommended)
+### Option 1: Python Scheduler
 
 **Best for:** Development, testing, cross-platform deployment
 
@@ -437,4 +442,4 @@ jobs:
       - run: make schedule-daily
 ```
 
-This automation guide provides comprehensive options for keeping your AWS ontology current with minimal manual effort while ensuring reliability and scalability. 
+For current monitoring, use the [GitHub Actions workflow](../.github/workflows/ontology-monitor.yml).
