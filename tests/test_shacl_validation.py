@@ -611,20 +611,28 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
     def test_provisioned_role_is_in_the_assigned_account(self):
         org = "arn:aws:organizations::999988887777:account/o-abc1234567/"
         role = "AWSReservedSSO_Audit_1234567890abcdef"
+        other = self.SSO.replace("111122223333", "444455556666")
         found = self.results(
             self.assignment("Same", ":SameRole")
             + self.assignment("Other", ":OtherRole", permission_set="PS2")
             + self.assignment("NoRoleArn", ":BareRole", permission_set="PS3")
             + self.assignment("NoAccountArn", ":OtherRole2", account="BareAccount")
+            + self.assignment("SameRoot", ":SameRole3", permission_set="PS4", account="Root")
+            + self.assignment("OtherRoot", ":OtherRole4", permission_set="PS5", account="Root")
             + f':Prod :arn "{org}111122223333" . '
+            ':Root :arn "arn:aws:iam::111122223333:root" . '
+            f':SameRole3 a :IAMRole ; :arn "{self.SSO}{role}3" . '
+            f':OtherRole4 a :IAMRole ; :arn "{other}{role}4" . '
             f':SameRole a :IAMRole ; :arn "{self.SSO}{role}" . '
-            f':OtherRole a :IAMRole ; :arn "{self.SSO.replace("111122223333", "444455556666")}{role}" . '
+            f':OtherRole a :IAMRole ; :arn "{other}{role}" . '
             f':OtherRole2 a :IAMRole ; :arn "{self.SSO}{role}2" . '
             ":BareRole a :IAMRole ."
         )
-        self.assertTrue(self.fired(found, "Other", "Violation", "AccountAssignmentShape"))
+        for node in ("Other", "OtherRoot"):
+            with self.subTest(node=node):
+                self.assertTrue(self.fired(found, node, "Violation", "AccountAssignmentShape"))
         # Without both ARNs there is nothing to compare.
-        for node in ("Same", "NoRoleArn", "NoAccountArn"):
+        for node in ("Same", "SameRoot", "NoRoleArn", "NoAccountArn"):
             with self.subTest(node=node):
                 self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
 

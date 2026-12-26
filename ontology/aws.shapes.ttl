@@ -136,7 +136,8 @@
         sh:severity sh:Violation ;
         sh:message "An account assignment provisions at most one role, and it must be an IAM role." ;
     ] ;
-    # Compares account IDs in the two ARNs; does nothing when either ARN is missing.
+    # Compares account IDs in the two ARNs; does nothing when either ARN is missing. An account's
+    # ARN ends in its ID (Organizations) or has the form arn:aws:iam::<id>:root (IAM).
     sh:sparql [
         a sh:SPARQLConstraint ;
         sh:severity sh:Violation ;
@@ -147,9 +148,9 @@
                 $this <https://w3id.org/arango-solutions/aws-ontology#provisionsRole> ?role .
                 ?account <https://w3id.org/arango-solutions/aws-ontology#arn> ?accountArn .
                 ?role <https://w3id.org/arango-solutions/aws-ontology#arn> ?roleArn .
-                FILTER(REGEX(STR(?accountArn), "/[0-9]{12}$"))
                 BIND(SUBSTR(STRAFTER(STR(?roleArn), ":iam::"), 1, 12) AS ?roleAccountId)
                 FILTER(!STRENDS(STR(?accountArn), CONCAT("/", ?roleAccountId)))
+                FILTER(!STRENDS(STR(?accountArn), CONCAT(":iam::", ?roleAccountId, ":root")))
             }
         """ ;
     ] .
