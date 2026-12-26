@@ -576,6 +576,26 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
             with self.subTest(node=node):
                 self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
 
+    def test_provisioned_role_is_in_the_assigned_account(self):
+        org = "arn:aws:organizations::999988887777:account/o-abc1234567/"
+        role = "AWSReservedSSO_Audit_1234567890abcdef"
+        found = self.results(
+            self.assignment("Same", ":SameRole")
+            + self.assignment("Other", ":OtherRole", permission_set="PS2")
+            + self.assignment("NoRoleArn", ":BareRole", permission_set="PS3")
+            + self.assignment("NoAccountArn", ":OtherRole2", account="BareAccount")
+            + f':Prod :arn "{org}111122223333" . '
+            f':SameRole a :IAMRole ; :arn "{self.SSO}{role}" . '
+            f':OtherRole a :IAMRole ; :arn "{self.SSO.replace("111122223333", "444455556666")}{role}" . '
+            f':OtherRole2 a :IAMRole ; :arn "{self.SSO}{role}2" . '
+            ":BareRole a :IAMRole ."
+        )
+        self.assertTrue(self.fired(found, "Other", "Violation", "AccountAssignmentShape"))
+        # Without both ARNs there is nothing to compare.
+        for node in ("Same", "NoRoleArn", "NoAccountArn"):
+            with self.subTest(node=node):
+                self.assertFalse(self.from_shape(found, node, "AccountAssignmentShape"))
+
     def test_shared_role_has_one_permission_set_and_one_account(self):
         found = self.results(
             # Two users assigned the same permission set in the same account share its role.
@@ -602,6 +622,7 @@ class TestIdentityCenterRoleShapesRejectBadData(ShapeCases):
         bad = {
             "Ordinary": self.ROLE + "LambdaExecutionRole",
             "NoPath": self.ROLE + "AWSReservedSSO_Audit_1234567890abcdef",
+            "NoSuffix": self.SSO + "AWSReservedSSO_Audit",
             "OtherName": self.SSO + "Audit_1234567890abcdef",
             "ServiceRole": self.ROLE + "aws-service-role/sso.amazonaws.com/AWSServiceRoleForSSO",
         }

@@ -111,7 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The graph can now be followed from an Identity Center user to the role that grants their access;
   the `JaneDoeSSOUser` example shows it. SHACL shapes allow at most one role per assignment, and
   let assignments share a role only if they assign the same permission set to the same account.
-  They also check the role's reserved path and name. A missing role is not reported, because the
+  They also check the role's reserved path and name, and that it is in the assigned account. A missing role is not reported, because the
   APIs that list assignments don't return it. Counts: 205 classes, 194 object properties, 151
   datatype properties, 2,776 triples, 267 examples.
 - **PRD v2.9**: §3 Scope lists S3 Vectors, S3 Tables, MWAA, IoT Core, SES, Payment
