@@ -194,7 +194,7 @@
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#AccessFinding">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:comment>The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html</rdfs:comment>
+    <rdfs:comment>The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. It is current until it has a prov:invalidatedAtTime, set when the access ends or when a later run of the same tool reports it again in a new finding. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html</rdfs:comment>
     <rdfs:label>Access Finding</rdfs:label>
     <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Entity"/>
     <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>

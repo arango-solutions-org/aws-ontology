@@ -132,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`reportsResource`) and any of the five access levels (`reportsAccessLevel`), using PROV-O:
   `prov:wasGeneratedBy` an `AccessEvaluation` (one run of a tool, named with
   `prov:wasAssociatedWith`), `prov:generatedAtTime`, and optionally `prov:wasDerivedFrom` the
-  policies. `prov:invalidatedAtTime` marks access that has ended. `IAMAccessAnalyzer` is now also a
+  policies. `prov:invalidatedAtTime` marks a finding that is no longer current, because
+  the access ended or a later run replaced it. `IAMAccessAnalyzer` is now also a
   `prov:SoftwareAgent`. The direct properties stay as the queryable shortcut, and existing data
   stays valid: a finding is optional. SHACL shapes check that a finding is complete and that its
   direct properties are there while it holds, and warn when access is still recorded although every

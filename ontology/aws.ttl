@@ -3579,15 +3579,21 @@ prov:invalidatedAtTime a owl:DatatypeProperty ;
 #   prov:wasGeneratedBy     the AccessEvaluation (one run of a tool) that produced the finding
 #   prov:generatedAtTime    when the access was evaluated
 #   prov:wasDerivedFrom     optional: the policies the access results from
-#   prov:invalidatedAtTime  when the access was found to have ended; absent while it still holds
-# The run names its tool with prov:wasAssociatedWith. When an evaluation finds that access has
-# ended, set prov:invalidatedAtTime and remove the direct properties that no other finding supports.
+#   prov:invalidatedAtTime  when the finding stopped being current; absent while it still holds
+# The run names its tool with prov:wasAssociatedWith. A finding stops being current when
+#   - an evaluation finds that the access has ended. Close every open finding of that tool for the
+#     access, and remove the direct properties that no other finding supports; or
+#   - a later run of the same tool reports the same access again. The new finding replaces the
+#     earlier one, so close that one. Left open, it would keep supporting the access after the new
+#     one ends. (One tool can still have several open findings for the same access when each is
+#     about a different grant, as IAM Access Analyzer's are.)
+# An ended finding is history: its principal or resource may since have been deleted.
 # Neither class is an AWSResource: an IAM Access Analyzer finding has an ID but no ARN, and other
 # tools' results are not in AWS at all.
 
 :AccessFinding a owl:Class ;
     rdfs:label "Access Finding" ;
-    rdfs:comment "The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html" ;
+    rdfs:comment "The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. It is current until it has a prov:invalidatedAtTime, set when the access ends or when a later run of the same tool reports it again in a new finding. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html" ;
     rdfs:subClassOf prov:Entity ;
     owl:disjointWith :AWSResource,
         :AccessEvaluation,

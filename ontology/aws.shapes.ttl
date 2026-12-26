@@ -2,6 +2,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 # SHACL shapes for the AWS Resource Ontology.
 #
@@ -919,10 +920,12 @@
 :AccessFindingShape a sh:NodeShape ;
     sh:targetClass :AccessFinding ;
     # Usually a Principal; also a resource acting through its execution role (see hasEffectiveAccess),
-    # which is a Principal only by inference.
+    # which is a Principal only by inference. A principal or resource with no type at all is one that
+    # is not in the data, which the first SPARQL constraint below allows only for an ended finding.
     sh:property [
         sh:path :reportsPrincipal ;
-        sh:or ( [ sh:class :Principal ] [ sh:class :AWSResource ] ) ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:or ( [ sh:class :Principal ] [ sh:class :AWSResource ] [ sh:property [ sh:path rdf:type ; sh:maxCount 0 ] ] ) ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:severity sh:Violation ;
@@ -930,7 +933,8 @@
     ] ;
     sh:property [
         sh:path :reportsResource ;
-        sh:class :AWSResource ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:or ( [ sh:class :AWSResource ] [ sh:property [ sh:path rdf:type ; sh:maxCount 0 ] ] ) ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:severity sh:Violation ;
@@ -974,6 +978,18 @@
         sh:lessThanOrEquals prov:invalidatedAtTime ;
         sh:severity sh:Violation ;
         sh:message "An access finding can't end before it was generated." ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "The finding still holds, but the value of its {?property} is not in the data (it has no type). Only an ended finding may refer to something that has been deleted." ;
+        sh:select """
+            SELECT $this ?property WHERE {
+                $this ?property ?value .
+                FILTER(?property IN (<https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal>, <https://w3id.org/arango-solutions/aws-ontology#reportsResource>))
+                FILTER NOT EXISTS { $this <http://www.w3.org/ns/prov#invalidatedAtTime> ?ended }
+                FILTER NOT EXISTS { ?value a ?type }
+            }
+        """ ;
     ] ;
     sh:sparql [
         a sh:SPARQLConstraint ;

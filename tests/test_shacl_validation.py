@@ -870,6 +870,28 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
             with self.subTest(node=node):
                 self.assertEqual([r for r in found if r[0] == node], [])
 
+    def test_only_an_ended_finding_can_outlive_its_principal_or_resource(self):
+        """Access history survives the deletion of a role or bucket; a wrong value is still wrong."""
+        turtle = self.NODES + ":Deleted :hasEffectiveAccess :Bucket . :User :canRead :Gone . "
+        turtle += ":User :hasEffectiveAccess :Gone, :Bucket . "
+        cases = {
+            "Principal": ("reportsPrincipal", ":Deleted"),
+            "Resource": ("reportsResource", ":Gone"),
+        }
+        for name, (prop, missing) in cases.items():
+            for case, value in (("Missing", missing), ("Wrong", ":Run"), ("Text", '"x"')):
+                turtle += self.finding(f"{case}{name}", **{prop: value})
+                turtle += self.finding(f"{case}{name}Ended", values=self.ENDED, **{prop: value})
+        found = self.results(turtle)
+        for name, (prop, _) in cases.items():
+            with self.subTest(case=f"Missing{name}"):
+                # From the SPARQL constraint, so without a path.
+                self.assertEqual(self.reported(found, f"Missing{name}"), [("None", "Violation")])
+                self.assertEqual(self.reported(found, f"Missing{name}Ended"), [])
+            for node in (f"Wrong{name}", f"Wrong{name}Ended", f"Text{name}", f"Text{name}Ended"):
+                with self.subTest(case=node):
+                    self.assertIn((prop, "Violation"), self.reported(found, node))
+
     def test_access_level_is_one_of_the_five(self):
         found = self.results(
             self.NODES
@@ -1008,6 +1030,11 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         case("OneOfTwo", True, ["Read", "Write"], ["canRead", "canWrite", parent], ("Read", {}))
         # An unknown level names no property, so other links between the two are not reported.
         case("UnknownLevel", False, ["Full"], ["uses"])
+        # A tool that reports the access again closes its earlier finding: the new one supports it,
+        # and once that has ended too, nothing does.
+        case(
+            "Replaced", False, ["Write"], ["canWrite", parent], ("Write", {}), ("Write", self.ENDED)
+        )
         # A current finding for another principal or resource is no support.
         turtle += ":P a :IAMRole ; :canWrite :B ; :hasEffectiveAccess :B . :B a :S3Bucket . "
         turtle += ":P :canWrite :B2 ; :hasEffectiveAccess :B2 . :B2 a :S3Bucket . "
