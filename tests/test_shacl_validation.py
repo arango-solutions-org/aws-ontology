@@ -788,7 +788,11 @@ class TestPrincipalShapesRejectBadData(ShapeCases):
 class TestAccessFindingShapesRejectBadData(ShapeCases):
     """The shapes for the provenance of derived access fire on bad data and accept good data."""
 
-    PREFIXES = ShapeCases.PREFIXES + "@prefix prov: <http://www.w3.org/ns/prov#> .\n"
+    PREFIXES = (
+        ShapeCases.PREFIXES
+        + "@prefix prov: <http://www.w3.org/ns/prov#> .\n"
+        + "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    )
     LEVELS = {
         "List": "canList",
         "Read": "canRead",
@@ -870,27 +874,69 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
             with self.subTest(node=node):
                 self.assertEqual([r for r in found if r[0] == node], [])
 
-    def test_only_an_ended_finding_can_outlive_its_principal_or_resource(self):
-        """Access history survives the deletion of a role or bucket; a wrong value is still wrong."""
-        turtle = self.NODES + ":Deleted :hasEffectiveAccess :Bucket . :User :canRead :Gone . "
-        turtle += ":User :hasEffectiveAccess :Gone, :Bucket . "
+    def test_only_an_ended_finding_can_outlive_what_it_describes(self):
+        """History survives deletions; a wrong value is wrong whether or not the finding ended."""
+        turtle = self.NODES + ":User :hasEffectiveAccess :Bucket ."
         cases = {
-            "Principal": ("reportsPrincipal", ":Deleted"),
-            "Resource": ("reportsResource", ":Gone"),
+            "Principal": ":reportsPrincipal",
+            "Resource": ":reportsResource",
+            "Policy": "prov:wasDerivedFrom",
         }
-        for name, (prop, missing) in cases.items():
-            for case, value in (("Missing", missing), ("Wrong", ":Run"), ("Text", '"x"')):
-                turtle += self.finding(f"{case}{name}", **{prop: value})
-                turtle += self.finding(f"{case}{name}Ended", values=self.ENDED, **{prop: value})
+        # Protégé types every individual it saves as owl:NamedIndividual, which describes nothing.
+        missing = {
+            "Untyped": "",
+            "Named": ":{0} a owl:NamedIndividual . ",
+            "Thing": ":{0} a owl:Thing, owl:NamedIndividual . ",
+        }
+        wrong = {"Wrong": ":Run", "Text": '"x"'}
+        for name, prop in cases.items():
+            for case, types in missing.items():
+                gone = f"Gone{case}{name}"
+                turtle += types.format(gone)
+                turtle += (
+                    f":{gone} :hasEffectiveAccess :Bucket . :User :hasEffectiveAccess :{gone} . "
+                )
+                turtle += self.finding(f"{case}{name}", values={prop: f":{gone}"})
+                turtle += self.finding(
+                    f"{case}{name}Ended", values={prop: f":{gone}", **self.ENDED}
+                )
+            for case, value in wrong.items():
+                turtle += self.finding(f"{case}{name}", values={prop: value})
+                turtle += self.finding(f"{case}{name}Ended", values={prop: value, **self.ENDED})
         found = self.results(turtle)
-        for name, (prop, _) in cases.items():
-            with self.subTest(case=f"Missing{name}"):
-                # From the SPARQL constraint, so without a path.
-                self.assertEqual(self.reported(found, f"Missing{name}"), [("None", "Violation")])
-                self.assertEqual(self.reported(found, f"Missing{name}Ended"), [])
-            for node in (f"Wrong{name}", f"Wrong{name}Ended", f"Text{name}", f"Text{name}Ended"):
-                with self.subTest(case=node):
-                    self.assertIn((prop, "Violation"), self.reported(found, node))
+        for name, prop in cases.items():
+            for case in missing:
+                with self.subTest(case=f"{case}{name}"):
+                    # From the SPARQL constraint, so without a path.
+                    self.assertEqual(self.reported(found, f"{case}{name}"), [("None", "Violation")])
+                    self.assertEqual(self.reported(found, f"{case}{name}Ended"), [])
+            for case in wrong:
+                for node in (f"{case}{name}", f"{case}{name}Ended"):
+                    with self.subTest(case=node):
+                        self.assertIn((prop.split(":")[1], "Violation"), self.reported(found, node))
+
+    def test_finding_derives_from_policies_or_other_entities(self):
+        found = self.results(
+            self.NODES
+            + ":User :hasEffectiveAccess :Bucket . :Policy a :CustomerManagedPolicy . "
+            + self.finding("Good", values={"prov:wasDerivedFrom": ":Policy, :Bucket"})
+        )
+        self.assertEqual([r for r in found if r[0] == "Good"], [])
+
+    def test_only_ended_findings_can_come_from_a_deleted_tool(self):
+        """An analyzer can be deleted like any other resource; the runs it made stay valid."""
+        found = self.results(
+            self.NODES
+            + ":User :hasEffectiveAccess :Bucket . "
+            + ":OldRun a :AccessEvaluation ; prov:wasAssociatedWith :DeletedAnalyzer . "
+            + ":DeletedAnalyzer a owl:NamedIndividual . "
+            + self.finding("Current", values={"prov:wasGeneratedBy": ":OldRun"})
+            + self.finding("Ended", values={"prov:wasGeneratedBy": ":OldRun", **self.ENDED})
+        )
+        self.assertEqual(self.reported(found, "Current"), [("None", "Violation")])
+        for node in ("Ended", "OldRun"):
+            with self.subTest(node=node):
+                self.assertEqual([r for r in found if r[0] == node], [])
 
     def test_access_level_is_one_of_the_five(self):
         found = self.results(
@@ -1083,13 +1129,14 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         found = self.results(
             ":None a :AccessEvaluation . "
             ":NotAgent a :AccessEvaluation ; prov:wasAssociatedWith :Bucket . :Bucket a :S3Bucket . "
+            ':Text a :AccessEvaluation ; prov:wasAssociatedWith "access-tool" . '
             ":Software a :AccessEvaluation ; prov:wasAssociatedWith :Tool . "
             ":Tool a prov:SoftwareAgent . "
             ":Analyzer a :AccessEvaluation ; prov:wasAssociatedWith :Aa . :Aa a :IAMAccessAnalyzer . "
             ":Reviewer a :AccessEvaluation ; prov:wasAssociatedWith :Someone, :Tool . "
             ":Someone a prov:Agent ."
         )
-        for node in ("None", "NotAgent"):
+        for node in ("None", "NotAgent", "Text"):
             with self.subTest(node=node):
                 self.assertTrue(self.fired(found, node, "Violation", "AccessEvaluationShape"))
         for node in ("Software", "Analyzer", "Reviewer"):

@@ -3587,7 +3587,7 @@ prov:invalidatedAtTime a owl:DatatypeProperty ;
 #     earlier one, so close that one. Left open, it would keep supporting the access after the new
 #     one ends. (One tool can still have several open findings for the same access when each is
 #     about a different grant, as IAM Access Analyzer's are.)
-# An ended finding is history: its principal or resource may since have been deleted.
+# An ended finding is history: its principal, resource, policies or tool may since have been deleted.
 # Neither class is an AWSResource: an IAM Access Analyzer finding has an ID but no ARN, and other
 # tools' results are not in AWS at all.
 
