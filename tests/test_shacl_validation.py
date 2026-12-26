@@ -15,7 +15,7 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from rdflib import OWL, RDF, RDFS, BNode, Graph
+from rdflib import OWL, RDF, RDFS, BNode, Graph, URIRef
 from rdflib.namespace import SH
 
 from utils.common import get_ontology_files, get_project_root, load_ontology_graph
@@ -807,6 +807,7 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         "prov:wasGeneratedBy": ":Run",
         "prov:generatedAtTime": '"2026-12-01T00:00:00Z"^^xsd:dateTime',
     }
+    STALE = URIRef(AWS_NS + "StaleAccessShape")
     ENDED = {"prov:invalidatedAtTime": '"2026-12-08T00:00:00Z"^^xsd:dateTime'}
 
     def finding(self, name, **changes):
@@ -985,11 +986,23 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
         for i, (level, prop) in enumerate(self.LEVELS.items()):
             case(f"Level{i}", True, [level], [prop])
             case(f"Supported{i}", False, [level], [prop, parent], (level, {}))
+            # The property left has no finding, which is allowed, and needs hasEffectiveAccess beside
+            # it (REQ-045).
+            ended = "Read" if level != "Read" else "Write"
+            case(f"Unexplained{i}", False, [ended], [prop, parent])
         case("ParentOnly", True, [], [parent])
         case("Gone", False, ["Write"], [])
         # Current access at another level supports hasEffectiveAccess, but not canWrite.
         case("OtherLevelKept", True, ["Write"], ["canWrite", "canRead", parent], ("Read", {}))
         case("OtherLevelOnly", False, ["Write"], ["canRead", parent], ("Read", {}))
+        # An ended finding without a level ends every level that no current finding reports.
+        case("NoLevel", True, [], ["canWrite"])
+        case("NoLevelOther", True, [], ["canWrite", "canRead", parent], ("Read", {}))
+        case("NoLevelSupported", False, [], ["canRead", parent], ("Read", {}))
+        case("LevelStillSomeAccess", False, ["Write"], [parent], (None, {}))
+        case("NoLevelStillAccess", False, [], ["canWrite", parent], (None, {}))
+        # But a current finding without a level doesn't say that the access is still Write.
+        case("LevelStillAccess", True, ["Write"], ["canWrite", parent], (None, {}))
         case("BothEnded", True, ["Write"], ["canWrite"], ("Write", self.ENDED))
         # The levels of one finding are judged separately.
         case("OneOfTwo", True, ["Read", "Write"], ["canRead", "canWrite", parent], ("Read", {}))
@@ -1014,6 +1027,30 @@ class TestAccessFindingShapesRejectBadData(ShapeCases):
                 # Never a violation: another source may still support the access.
                 bad_level = [("reportsAccessLevel", "Violation")] if node == "UnknownLevel" else []
                 self.assertEqual(self.reported(found, node), bad_level)
+
+    def test_stale_warning_names_the_property_to_remove(self):
+        """hasEffectiveAccess is named only once no can* property is left that needs it."""
+        messages = {}
+        for name, properties in (("Specific", ":canWrite, :canRead"), ("Last", "")):
+            links = "".join(f":User {p.strip()} :Bucket . " for p in properties.split(",") if p)
+            data = self.ontology_graph + Graph().parse(
+                data=self.PREFIXES
+                + self.NODES
+                + links
+                + ":User :hasEffectiveAccess :Bucket . "
+                + self.finding("Ended", values=self.ENDED, reportsAccessLevel='"Write"'),
+                format="turtle",
+            )
+            _, report, _ = validate(data, shacl_graph=self.shapes_graph, allow_warnings=True)
+            messages[name] = [
+                str(report.value(result, SH.resultMessage))
+                for result in report.subjects(SH.resultSeverity, SH.Warning)
+                if (result, SH.sourceShape, self.STALE) in report
+            ]
+        self.assertEqual(len(messages["Specific"]), 1, messages)
+        self.assertIn("#canWrite", messages["Specific"][0])
+        self.assertEqual(len(messages["Last"]), 1, messages)
+        self.assertIn("#hasEffectiveAccess", messages["Last"][0])
 
     def test_evaluation_names_the_agent_that_ran_it(self):
         found = self.results(

@@ -3,6 +3,7 @@
 Tests for validating example instances against the AWS ontology.
 """
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -479,6 +480,35 @@ class TestExamplesValidation(BaseOntologyTest):
         for triple in ended - current:
             with self.subTest(ended=triple):
                 self.assertNotIn(triple, self.examples)
+
+    def documented_query(self, title: str) -> set[tuple[str, ...]]:
+        """Run the SPARQL query under this heading in docs/SPARQL_EXAMPLES.md on self.combined."""
+        text = (project_root / "docs" / "SPARQL_EXAMPLES.md").read_text()
+        match = re.search(
+            rf"^### \d+\. {re.escape(title)}$.*?```sparql\n(.*?)```", text, re.S | re.M
+        )
+        self.assertIsNotNone(match, f"No query titled {title!r}")
+        rows = self.combined.query(match.group(1))
+        return {tuple(str(value).split("#")[-1] for value in row) for row in rows}
+
+    def test_documented_provenance_queries(self):
+        """The provenance queries in the docs tell explained, unexplained and stale access apart."""
+        aws = self.aws
+        who = self.documented_query("Who Can Access What, and Which Tool Said So")
+        self.assertIn(
+            ("Everyone", "Read", "PublicDownloadsBucket", "OrganizationAccessAnalyzer"),
+            {row[:4] for row in who},
+        )
+        role, bucket = "LambdaExecutionRole", "CompanyArtifacts"
+        self.assertEqual({row[1] for row in who if row[0] == role}, {"List", "Read"})
+
+        title = "Access With No Known Provenance"
+        unexplained = self.documented_query(title)
+        self.assertIn(("BreakGlassAdminRole", "canWrite", bucket), unexplained)
+        self.assertEqual({row for row in unexplained if row[0] == role}, set())
+        # The role's Write finding has ended; its current findings are for List and Read.
+        self.combined.add((aws[role], aws["canWrite"], aws[bucket]))
+        self.assertEqual(self.documented_query(title) - unexplained, {(role, "canWrite", bucket)})
 
     def test_ended_access_came_from_a_policy_that_is_no_longer_attached(self):
         """Current findings rest on attached policies; the ended one's policy has been detached."""

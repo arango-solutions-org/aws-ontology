@@ -310,18 +310,31 @@ ORDER BY ?resource ?principal ?level
 ```
 
 ### 22. Access With No Known Provenance
+Each access level is checked on its own: a current finding for Read doesn't explain a `canWrite`.
 ```sparql
 PREFIX : <https://w3id.org/arango-solutions/aws-ontology#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 
-SELECT ?principal ?resource WHERE {
-  ?principal :hasEffectiveAccess ?resource .
+SELECT ?principal ?property ?resource WHERE {
+  VALUES (?property ?level) {
+    (:hasEffectiveAccess "any")
+    (:canList "List")
+    (:canRead "Read")
+    (:canWrite "Write")
+    (:canManagePermissions "Permissions management")
+    (:canTag "Tagging")
+  }
+  ?principal ?property ?resource .
   FILTER NOT EXISTS {
     ?finding :reportsPrincipal ?principal ;
              :reportsResource ?resource .
-    FILTER NOT EXISTS { ?finding prov:invalidatedAtTime ?ended }
+    OPTIONAL { ?finding :reportsAccessLevel ?reported }
+    OPTIONAL { ?finding prov:invalidatedAtTime ?ended }
+    FILTER(!BOUND(?ended))
+    FILTER(?level = "any" || STR(?reported) = ?level)
   }
 }
+ORDER BY ?resource ?principal ?property
 ```
 
 ## 🧪 Testing & Validation Queries
