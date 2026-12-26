@@ -6,6 +6,7 @@ Tests structure, consistency, completeness, and compliance.
 
 import sys
 import unittest
+from itertools import combinations
 from pathlib import Path
 
 # Add project root to path for imports
@@ -374,6 +375,52 @@ class TestOntologyQuality(BaseOntologyTest):
                 "provisionsRole": ("AccountAssignment", "IAMRole", "manages"),
             }
         )
+
+    PRINCIPALS_WITHOUT_ARN = (
+        "ServicePrincipal",
+        "PublicPrincipal",
+        "FederatedPrincipal",
+        "CanonicalUserPrincipal",
+    )
+
+    def test_principal_hierarchy(self):
+        """Identities and accounts are principals; so are four kinds that are not AWS resources."""
+        principal = self.aws["Principal"]
+        for name in (
+            "IAMUser",
+            "IAMRole",
+            "IAMGroup",
+            "IdentityCenterUser",
+            "IdentityCenterGroup",
+            "AWSAccount",
+        ):
+            with self.subTest(cls=name):
+                self.assertTrue(self._is_subclass_of(self.aws[name], principal))
+                self.assertTrue(self._is_subclass_of(self.aws[name], self.aws["AWSResource"]))
+        self.assertEqual(set(self.graph.objects(principal, RDFS.subClassOf)), set())
+        self.assert_categories(
+            {name: "NonResourcePrincipal" for name in self.PRINCIPALS_WITHOUT_ARN}
+        )
+        self.assert_categories({"NonResourcePrincipal": "Principal"})
+        self.assertIn(
+            (self.aws["NonResourcePrincipal"], OWL.disjointWith, self.aws["AWSResource"]),
+            self.graph,
+        )
+        for first, second in combinations(self.PRINCIPALS_WITHOUT_ARN, 2):
+            with self.subTest(disjoint=(first, second)):
+                a, b = self.aws[first], self.aws[second]
+                self.assertTrue(
+                    (a, OWL.disjointWith, b) in self.graph or (b, OWL.disjointWith, a) in self.graph
+                )
+
+    def test_effective_access_is_recorded_for_any_principal(self):
+        """REQ-045: hasEffectiveAccess goes from a principal, with or without an ARN, to a resource."""
+        self.assert_relationships({"hasEffectiveAccess": ("Principal", "AWSResource", None)})
+        identifier = self.aws["principalIdentifier"]
+        self.assertEqual(
+            set(self.graph.objects(identifier, RDFS.domain)), {self.aws["NonResourcePrincipal"]}
+        )
+        self.assertEqual(set(self.graph.objects(identifier, RDFS.range)), {XSD.string})
 
     def test_required_aws_classes(self):
         """Test that all required AWS classes from PRD are present."""

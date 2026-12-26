@@ -394,6 +394,54 @@ class TestExamplesValidation(BaseOntologyTest):
                 self.assertTrue(str(bus_arn).endswith(f":event-bus/{name}"), str(bus_arn))
                 self.assertIn(f":rule/{name}/", str(rule_arn))
 
+    def test_principals_without_an_arn_have_recorded_access(self):
+        """REQ-045: each kind of principal that is not an AWS resource has an example with access."""
+        aws = self.aws
+        for name in (
+            "ServicePrincipal",
+            "PublicPrincipal",
+            "FederatedPrincipal",
+            "CanonicalUserPrincipal",
+        ):
+            with self.subTest(cls=name):
+                principals = set(self.examples.subjects(RDF.type, aws[name]))
+                self.assertTrue(principals, f"No example of {name}")
+                for principal in principals:
+                    self.assertIsNone(self.examples.value(principal, aws["arn"]))
+                    self.assertIsNotNone(self.examples.value(principal, aws["principalIdentifier"]))
+                    self.assertIsNotNone(self.examples.value(principal, aws["hasEffectiveAccess"]))
+
+    def test_public_read_access_matches_the_public_flag(self):
+        """A resource the public principal can access is marked as publicly accessible."""
+        aws = self.aws
+        resources = {
+            resource
+            for principal in self.examples.subjects(RDF.type, aws["PublicPrincipal"])
+            for resource in self.examples.objects(principal, aws["hasEffectiveAccess"])
+        }
+        self.assertTrue(resources, "No publicly accessible example")
+        for resource in resources:
+            with self.subTest(resource=str(resource)):
+                flag = self.examples.value(resource, aws["isPubliclyAccessible"])
+                self.assertIsNotNone(flag)
+                self.assertTrue(flag.toPython())
+
+    def test_federated_principal_names_an_example_provider(self):
+        """A federated principal identified by an ARN names an identity provider in the examples."""
+        aws = self.aws
+        providers = {
+            str(self.examples.value(provider, aws["arn"]))
+            for cls in ("IAMSAMLProvider", "IAMOIDCProvider")
+            for provider in self.examples.subjects(RDF.type, aws[cls])
+        }
+        principals = set(self.examples.subjects(RDF.type, aws["FederatedPrincipal"]))
+        self.assertTrue(principals, "No FederatedPrincipal examples; nothing to check")
+        for principal in principals:
+            identifier = str(self.examples.value(principal, aws["principalIdentifier"]))
+            if identifier.startswith("arn:"):
+                with self.subTest(principal=str(principal)):
+                    self.assertIn(identifier, providers)
+
     def test_identity_center_user_reaches_the_provisioned_role(self):
         """REQ-056: the graph leads from an Identity Center user to the role that grants their access.
 

@@ -1119,7 +1119,8 @@
 :IAMIdentity a owl:Class ;
     rdfs:label "IAM Identity" ;
     rdfs:comment "An IAM identity: a user, user group, or role -- the IAM resources that permission policies can be attached to" ;
-    rdfs:subClassOf :IdentityResource .
+    rdfs:subClassOf :IdentityResource,
+        :Principal .
 
 :IAMEntity a owl:Class ;
     rdfs:label "IAM Entity" ;
@@ -1205,7 +1206,8 @@
 :AWSAccount a owl:Class ;
     rdfs:label "AWS Account" ;
     rdfs:comment "An AWS account that can contain multiple services and resources" ;
-    rdfs:subClassOf :AWSResource .
+    rdfs:subClassOf :AWSResource,
+        :Principal .
 
 :EC2Instance a owl:Class ;
     rdfs:label "EC2 Instance" ;
@@ -1843,7 +1845,8 @@
 :IdentityCenterPrincipal a owl:Class ;
     rdfs:label "Identity Center Principal" ;
     rdfs:comment "Abstract base class for Identity Center directory principals (users and groups)" ;
-    rdfs:subClassOf :IdentityResource .
+    rdfs:subClassOf :IdentityResource,
+        :Principal .
 
 :IdentityCenterUser a owl:Class ;
     rdfs:label "Identity Center User" ;
@@ -3409,6 +3412,54 @@
     rdfs:domain :AWSResource ;
     rdfs:range xsd:boolean .
 
+# Principals
+# Most principals are AWS resources with an ARN: IAM users and roles, AWS accounts, Identity Center
+# users and groups. The others are identified in a policy's Principal element by some other value
+# (principalIdentifier) and are not AWS resources, so they have no :arn. Role sessions and STS
+# federated user sessions are not modeled; record their access against the role or user.
+
+:Principal a owl:Class ;
+    rdfs:label "Principal" ;
+    rdfs:comment "Someone or something whose access to AWS resources can be evaluated: an IAM identity, an Identity Center user or group, an AWS account, or a principal that is not an AWS resource. Broader than the Principal element of an AWS policy, which cannot name a user group: a group is included because access can be recorded for what its members inherit through it. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html" .
+
+:NonResourcePrincipal a owl:Class ;
+    rdfs:label "Non-Resource Principal" ;
+    rdfs:comment "Abstract base class for principals that are not AWS resources. They have no ARN of their own and are identified by the value that names them in a policy's Principal element (principalIdentifier)" ;
+    rdfs:subClassOf :Principal ;
+    owl:disjointWith :AWSResource .
+
+:ServicePrincipal a owl:Class ;
+    rdfs:label "Service Principal" ;
+    rdfs:comment "An AWS service acting as a principal, identified by a name such as lambda.amazonaws.com or, for some cross-Region requests, s3.ap-east-1.amazonaws.com. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-services" ;
+    rdfs:subClassOf :NonResourcePrincipal ;
+    owl:disjointWith :CanonicalUserPrincipal,
+        :FederatedPrincipal,
+        :PublicPrincipal .
+
+:PublicPrincipal a owl:Class ;
+    rdfs:label "Public Principal" ;
+    rdfs:comment "All principals, including anonymous users: the wildcard * in a policy's Principal element. Access recorded for it is public access. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-anonymous" ;
+    rdfs:subClassOf :NonResourcePrincipal ;
+    owl:disjointWith :CanonicalUserPrincipal,
+        :FederatedPrincipal .
+
+:FederatedPrincipal a owl:Class ;
+    rdfs:label "Federated Principal" ;
+    rdfs:comment "The users or workloads that sign in through a SAML or OIDC identity provider, identified by the ARN of the IAM SAML or OIDC provider, or by the domain of a provider built in to AWS (e.g. accounts.google.com). The provider itself is an IAMSAMLProvider or IAMOIDCProvider. See https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html#principal-federated-web-identity" ;
+    rdfs:subClassOf :NonResourcePrincipal ;
+    owl:disjointWith :CanonicalUserPrincipal .
+
+:CanonicalUserPrincipal a owl:Class ;
+    rdfs:label "Canonical User Principal" ;
+    rdfs:comment "A principal known only by its canonical user ID, an obfuscated form of an AWS account ID that Amazon S3 accepts in bucket policies and access control lists. When the account is known, record its access against the AWSAccount instead. See https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-identifiers.html" ;
+    rdfs:subClassOf :NonResourcePrincipal .
+
+:principalIdentifier a owl:DatatypeProperty ;
+    rdfs:label "principal identifier" ;
+    rdfs:comment "The value that names a principal without an ARN of its own in a policy's Principal element: a service name (lambda.amazonaws.com), *, an identity provider's ARN or domain, or a canonical user ID" ;
+    rdfs:domain :NonResourcePrincipal ;
+    rdfs:range xsd:string .
+
 # Derived (computed) access relationships
 # These are not attributes AWS stores. They are the result of evaluating identity policies,
 # resource policies, permission boundaries, SCPs and role assumption, as described in
@@ -3417,14 +3468,16 @@
 # traversal) can record their result with these terms.
 # The subject is whoever the evaluation reports access for: usually an IAM user, role or group,
 # but also an IAM Identity Center user or group (through a permission set), an external AWS
-# account (as in IAM Access Analyzer findings), or a resource acting through its execution role.
-# The domain is therefore AWSResource. Sub-properties inherit the domain and range.
+# account (as in IAM Access Analyzer findings), or a principal without an ARN, such as a service
+# or the public. The domain is therefore Principal. A resource acting through its execution role
+# can also be the subject, and is then inferred to be a Principal as well as an AWSResource.
+# Sub-properties inherit the domain and range.
 # Record hasEffectiveAccess alongside the specific access level, so queries and graph imports
 # that don't apply RDFS reasoning still find the access.
 :hasEffectiveAccess a owl:ObjectProperty ;
     rdfs:label "has effective access" ;
     rdfs:comment "Derived: after policy evaluation, the principal is allowed at least one action on the resource. For an IAM group, this is the access its members inherit through it. Not an AWS attribute; computed from policies, boundaries, SCPs and role assumption." ;
-    rdfs:domain :AWSResource ;
+    rdfs:domain :Principal ;
     rdfs:range :AWSResource .
 
 :canList a owl:ObjectProperty ;

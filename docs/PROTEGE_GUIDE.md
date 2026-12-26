@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,776 triples** across **205 classes** and **345 properties**.
+This guide helps you explore the enhanced AWS Ontology using Protégé, the premier OWL ontology editor. Your ontology contains **2,814 triples** across **211 classes** and **346 properties**.
 
 ## 🚀 Getting Started
 
@@ -20,7 +20,7 @@ open ontology/aws.owl
 
 ## 📊 What You'll Find
 
-### Class Hierarchy (205 Classes)
+### Class Hierarchy (211 Classes)
 - **Base Resources**: `ComputeResource`, `StorageResource`, `NetworkingResource`, `IntegrationResource`, `DeploymentResource`
 - **Container Services**: `ECSCluster`, `EKSCluster`, `FargateService`, `ECRRepository`
 - **API & Integration**: `APIGateway`, `StepFunction`, `EventBridge`, `SNSTopic`, `SQSQueue`
@@ -29,6 +29,7 @@ open ontology/aws.owl
 - **Analytics & BI**: `AthenaWorkGroup`, `GlueTable`, `KinesisStream`, `QuickSightDataSet`, `QuickSightDashboard`, `CleanRoomsCollaboration`, `CleanRoomsConfiguredTable`
 - **Vector & Table Storage**: `S3VectorBucket`, `S3VectorIndex`, `S3TableBucket`, `S3Table`
 - **IoT, Email & Workflows**: `IoTThing`, `IoTCertificate`, `IoTPolicy`, `IoTTopicRule`, `SESIdentity`, `MWAAEnvironment`
+- **Principals Without an ARN**: `ServicePrincipal`, `PublicPrincipal`, `FederatedPrincipal`, `CanonicalUserPrincipal`
 - **Payment Cryptography**: `PaymentCryptographyKey`, `PaymentCryptographyAlias`
 
 ### Object Properties (194 Properties)
@@ -42,7 +43,7 @@ open ontology/aws.owl
 - **Analytics Relationships**: `usesDataSource`, `usesDataSet`, `connectsToDataStore`, `configuredFromTable`, `memberOfCollaboration`
 - **IoT, Email & Workflow Relationships**: `hasDeviceCertificate`, `hasIoTPolicy`, `routesMessagesTo`, `usesConfigurationSet`, `readsDagsFrom`
 
-### Data Properties (151 Properties)
+### Data Properties (152 Properties)
 - **Temporal**: `lastModifiedDate`, `deprecatedDate`, `retentionPeriodDays`
 - **Cost**: `monthlyCostUSD`, `costCenter`, `billingMode`, `budgetAllocated`
 - **Compliance**: `complianceStatus`, `dataClassification`, `encryptionRequired`
@@ -143,10 +144,10 @@ SELECT ?property WHERE {
 ## 📈 Ontology Metrics Validation
 
 Your ontology should show:
-- **Total Triples**: 2,776
-- **Classes**: 205
+- **Total Triples**: 2,814
+- **Classes**: 211
 - **Object Properties**: 194
-- **Data Properties**: 151
+- **Data Properties**: 152
 
 ## 🔍 Troubleshooting
 

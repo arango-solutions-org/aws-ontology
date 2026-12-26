@@ -57,6 +57,9 @@
 #   bucket, S3VectorIndexShape when an index has no dimension or distance metric, and
 #   S3TableShape when a table has no namespace, all of which AWS requires.
 #   Every example has them, and the same test keeps it so.
+# - A ServicePrincipal or FederatedPrincipal whose principalIdentifier is not in a form AWS
+#   documents is a warning, because AWS calls the service form only the usual one and can
+#   add built-in identity providers.
 
 :AWSResourceShape a sh:NodeShape ;
     sh:targetClass :AWSResource ;
@@ -858,4 +861,52 @@
         sh:pattern "^(AGGREGATION|LIST|CUSTOM)$" ;
         sh:severity sh:Warning ;
         sh:message "A Clean Rooms configured table's analysis rule type is not one of the known values (AGGREGATION, LIST, CUSTOM): a typo, or a value AWS added since." ;
+    ] .
+
+# Principals without an ARN are identified by the value that names them in a policy's Principal
+# element. https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html
+:NonResourcePrincipalShape a sh:NodeShape ;
+    sh:targetClass :NonResourcePrincipal ;
+    sh:property [
+        sh:path :principalIdentifier ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "A principal that is not an AWS resource must have exactly one principalIdentifier (a string)." ;
+    ] ;
+    sh:property [
+        sh:path :arn ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "A principal that is not an AWS resource has no ARN of its own. Use principalIdentifier, or the resource's own class (IAMRole, AWSAccount, ...)." ;
+    ] .
+
+# AWS says a service principal is "usually" named this way, so another form is a warning.
+:ServicePrincipalShape a sh:NodeShape ;
+    sh:targetClass :ServicePrincipal ;
+    sh:property [
+        sh:path :principalIdentifier ;
+        sh:pattern "^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.amazonaws\\.com(\\.cn)?$" ;
+        sh:severity sh:Warning ;
+        sh:message "A service principal is usually named <service>.amazonaws.com or <service>.<region>.amazonaws.com." ;
+    ] .
+
+:PublicPrincipalShape a sh:NodeShape ;
+    sh:targetClass :PublicPrincipal ;
+    sh:property [
+        sh:path :principalIdentifier ;
+        sh:pattern "^\\*$" ;
+        sh:severity sh:Violation ;
+        sh:message "The public principal is identified by the wildcard *." ;
+    ] .
+
+# AWS could add a built-in identity provider, so an unknown domain is a warning.
+:FederatedPrincipalShape a sh:NodeShape ;
+    sh:targetClass :FederatedPrincipal ;
+    sh:property [
+        sh:path :principalIdentifier ;
+        sh:pattern "^(arn:aws[a-z-]*:iam::[0-9]{12}:(oidc|saml)-provider/.+|cognito-identity\\.amazonaws\\.com|www\\.amazon\\.com|graph\\.facebook\\.com|accounts\\.google\\.com)$" ;
+        sh:severity sh:Warning ;
+        sh:message "A federated principal is identified by the ARN of an IAM SAML or OIDC provider, or by the domain of a provider built in to AWS (cognito-identity.amazonaws.com, www.amazon.com, graph.facebook.com, accounts.google.com)." ;
     ] .
