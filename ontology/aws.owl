@@ -7,6 +7,71 @@
    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
    xmlns:skos="http://www.w3.org/2004/02/skos/core#"
 >
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#Activity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>PROV-O: something that occurs over a period of time and acts upon or with entities</rdfs:comment>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>Activity</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#Agent">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>PROV-O: something that bears some form of responsibility for an activity taking place, for the existence of an entity, or for another agent's activity</rdfs:comment>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>Agent</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#Entity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>PROV-O: a physical, digital, conceptual, or other kind of thing with some fixed aspects</rdfs:comment>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>Entity</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#SoftwareAgent">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>PROV-O: running software</rdfs:comment>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>SoftwareAgent</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Agent"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#generatedAtTime">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>PROV-O: the time at which an entity was completely created and is available for use</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>generatedAtTime</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#invalidatedAtTime">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>PROV-O: the time at which an entity was invalidated (i.e., no longer usable)</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>invalidatedAtTime</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#wasAssociatedWith">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>PROV-O: relates an activity to an agent that had some responsibility for it</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.w3.org/ns/prov#Activity"/>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>wasAssociatedWith</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/ns/prov#Agent"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#wasDerivedFrom">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>PROV-O: relates an entity to a pre-existing entity it was constructed from</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>wasDerivedFrom</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#wasGeneratedBy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>PROV-O: relates an entity to the activity that produced it</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+    <rdfs:isDefinedBy rdf:resource="http://www.w3.org/ns/prov-o#"/>
+    <rdfs:label>wasGeneratedBy</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/ns/prov#Activity"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
     <dcterms:contributor xml:lang="en">Claude (Anthropic) -- LLM-assisted authoring and verification</dcterms:contributor>
@@ -118,6 +183,23 @@
     <skos:hasTopConcept rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
     <skos:hasTopConcept rdf:resource="https://w3id.org/arango-solutions/aws-ontology#StorageResource"/>
     <skos:prefLabel>AWS Resource Category Scheme</skos:prefLabel>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#AccessEvaluation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>One run of a tool that evaluates policies to work out who has access to what, such as an IAM Access Analyzer analysis, a policy simulation or a graph traversal. The tool is linked with prov:wasAssociatedWith</rdfs:comment>
+    <rdfs:label>Access Evaluation</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Activity"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#AccessFinding">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The result of one evaluation of what a principal can do with a resource: which tool worked it out, when, and optionally from which policies. It gives the provenance of the matching hasEffectiveAccess and can* statements. It is current until it has a prov:invalidatedAtTime, set when the access ends or when a later run of the same tool reports it again in a new finding. An IAM Access Analyzer external or internal access finding is one example. See https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html</rdfs:comment>
+    <rdfs:label>Access Finding</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AccessEvaluation"/>
+    <owl:disjointWith rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#AccountAssignment">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -706,6 +788,7 @@
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>An IAM Access Analyzer analyzer that reports external, internal or unused access to resources within its zone of trust (an account or an organization)</rdfs:comment>
     <rdfs:label>IAM Access Analyzer</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#SoftwareAgent"/>
     <rdfs:subClassOf rdf:resource="https://w3id.org/arango-solutions/aws-ontology#SecurityResource"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#IAMEntity">
@@ -3327,6 +3410,27 @@
     <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#CodeBuildReportGroup"/>
     <rdfs:label>report group type</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#reportsAccessLevel">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>An access level the finding reports: List, Read, Write, Permissions management or Tagging, the values accessLevel uses. They match canList, canRead, canWrite, canManagePermissions and canTag. A finding can report several, or none when the evaluation says only that there is access</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AccessFinding"/>
+    <rdfs:label>reports access level</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#reportsPrincipal">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an access finding to the principal that has the access: the subject of the matching hasEffectiveAccess statement</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AccessFinding"/>
+    <rdfs:label>reports principal</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#Principal"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#reportsResource">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Relates an access finding to the resource that can be accessed: the object of the matching hasEffectiveAccess statement</rdfs:comment>
+    <rdfs:domain rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AccessFinding"/>
+    <rdfs:label>reports resource</rdfs:label>
+    <rdfs:range rdf:resource="https://w3id.org/arango-solutions/aws-ontology#AWSResource"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://w3id.org/arango-solutions/aws-ontology#repositoryContains">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>

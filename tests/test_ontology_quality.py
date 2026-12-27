@@ -16,7 +16,7 @@ sys.path.insert(0, str(project_root))
 from tests.base_test import BaseOntologyTest
 
 try:
-    from rdflib import OWL, RDF, RDFS, URIRef
+    from rdflib import OWL, RDF, RDFS, Namespace, URIRef
     from rdflib.namespace import XSD
 
     RDFLIB_AVAILABLE = True
@@ -421,6 +421,61 @@ class TestOntologyQuality(BaseOntologyTest):
             set(self.graph.objects(identifier, RDFS.domain)), {self.aws["NonResourcePrincipal"]}
         )
         self.assertEqual(set(self.graph.objects(identifier, RDFS.range)), {XSD.string})
+
+    def test_access_provenance_terms(self):
+        """An access finding (PROV-O entity) and the evaluation that generated it (activity).
+
+        Neither is an AWS resource; an IAM Access Analyzer analyzer is a tool that can run one.
+        """
+        aws, prov = self.aws, Namespace("http://www.w3.org/ns/prov#")
+        for name, parent in (
+            ("AccessFinding", prov.Entity),
+            ("AccessEvaluation", prov.Activity),
+        ):
+            with self.subTest(cls=name):
+                self.assertIn((aws[name], RDF.type, OWL.Class), self.graph)
+                self.assertEqual(set(self.graph.objects(aws[name], RDFS.subClassOf)), {parent})
+                for other in ("AWSResource", "Principal"):
+                    self.assertIn((aws[name], OWL.disjointWith, aws[other]), self.graph)
+        self.assertIn((aws["AccessFinding"], OWL.disjointWith, aws["AccessEvaluation"]), self.graph)
+        self.assertTrue(self._is_subclass_of(aws["IAMAccessAnalyzer"], prov.Agent))
+        self.assertTrue(self._is_subclass_of(aws["IAMAccessAnalyzer"], aws["SecurityResource"]))
+        self.assert_relationships(
+            {
+                "reportsPrincipal": ("AccessFinding", "Principal", None),
+                "reportsResource": ("AccessFinding", "AWSResource", None),
+            }
+        )
+        level = aws["reportsAccessLevel"]
+        self.assertEqual(set(self.graph.objects(level, RDFS.domain)), {aws["AccessFinding"]})
+        self.assertEqual(set(self.graph.objects(level, RDFS.range)), {XSD.string})
+
+    def test_prov_terms_match_prov_o(self):
+        """REQ-026: PROV-O terms are declared locally, with the domains and ranges PROV-O gives them.
+
+        From https://www.w3.org/ns/prov.ttl; PROV-O itself is not imported.
+        """
+        prov = Namespace("http://www.w3.org/ns/prov#")
+        expected = {
+            "wasGeneratedBy": (OWL.ObjectProperty, prov.Entity, prov.Activity),
+            "wasDerivedFrom": (OWL.ObjectProperty, prov.Entity, prov.Entity),
+            "wasAssociatedWith": (OWL.ObjectProperty, prov.Activity, prov.Agent),
+            "generatedAtTime": (OWL.DatatypeProperty, prov.Entity, XSD.dateTime),
+            "invalidatedAtTime": (OWL.DatatypeProperty, prov.Entity, XSD.dateTime),
+        }
+        for name, (kind, domain, range_) in expected.items():
+            with self.subTest(prop=name):
+                prop = prov[name]
+                self.assertEqual(set(self.graph.objects(prop, RDF.type)), {kind})
+                self.assertEqual(set(self.graph.objects(prop, RDFS.domain)), {domain})
+                self.assertEqual(set(self.graph.objects(prop, RDFS.range)), {range_})
+        self.assertIn((prov.SoftwareAgent, RDFS.subClassOf, prov.Agent), self.graph)
+        # Every PROV-O term the ontology or its examples use is declared.
+        examples = self.load_examples_graph()
+        used = {t for triple in self.graph + examples for t in triple if t in prov}
+        declared = {t for t in used if (t, RDF.type, None) in self.graph}
+        self.assertEqual(used - declared, set(), "PROV-O terms used but not declared")
+        self.assertIsNone(self.graph.value(predicate=OWL.imports))
 
     def test_required_aws_classes(self):
         """Test that all required AWS classes from PRD are present."""

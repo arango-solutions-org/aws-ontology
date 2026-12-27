@@ -126,6 +126,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Existing data stays valid. One inference changes: the subject of `hasEffectiveAccess` is now
   inferred to be a `Principal`, not an `AWSResource`. Counts: 211 classes, 194 object properties,
   152 datatype properties, 2,814 triples, 273 examples.
+- **Provenance for derived access** (#15): `hasEffectiveAccess` and the `can*` properties said what
+  a principal can do, but not which tool worked it out, when, or from which policies. An
+  `AccessFinding` now records that for one principal (`reportsPrincipal`), one resource
+  (`reportsResource`) and any of the five access levels (`reportsAccessLevel`), using PROV-O:
+  `prov:wasGeneratedBy` an `AccessEvaluation` (one run of a tool, named with
+  `prov:wasAssociatedWith`), `prov:generatedAtTime`, and optionally `prov:wasDerivedFrom` the
+  policies. `prov:invalidatedAtTime` marks a finding that is no longer current, because
+  the access ended or a later run replaced it. `IAMAccessAnalyzer` is now also a
+  `prov:SoftwareAgent`. The direct properties stay as the queryable shortcut, and existing data
+  stays valid: a finding is optional. SHACL shapes check that a finding is complete and that its
+  direct properties are there while it holds, and warn when access is still recorded although every
+  finding for it has ended. Neither new class is an `AWSResource`, because an Access Analyzer finding
+  has an ID but no ARN. The PROV-O terms in use are declared in the ontology, which still doesn't
+  import PROV-O. Counts, without those 9 PROV-O terms: 213 classes, 196 object properties, 153
+  datatype properties, 2,890 triples, 285 examples.
 - **PRD v2.11**: new REQ-058 (the `Principal` classes, with an example of each kind without an
   ARN) and REQ-059 (their SHACL rules). REQ-045 now names `Principal` and `AWSResource` as the
   two ends of `hasEffectiveAccess`. The tests from #46 cite them.
