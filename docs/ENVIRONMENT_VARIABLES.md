@@ -42,7 +42,7 @@ in `.env`: `uv run --group monitor --env-file .env python tools/propose_ontology
 
 | Variable | Purpose |
 |----------|---------|
-| `REQUIRE_REASONER=1` | Fail (instead of skip) the HermiT consistency test when no Java runtime is available. Set in CI. |
+| `REQUIRE_REASONER=1` | Fail (instead of skip) the HermiT consistency test when a Java runtime or `owlready2` is missing. Set in CI. |
 | `ARANGO_TEST_HOST` | Enables `tests/test_arangodb_import.py` against this ArangoDB endpoint (uses `ARANGO_PASSWORD`). The test creates and drops its own uniquely named databases. Set in CI. |
 
 ```bash

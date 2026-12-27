@@ -66,9 +66,6 @@ Lists recent AWS changes that might affect the ontology. Needs no API key.
 # Announcements from the last 7 days
 python tools/monitor_aws_changes.py --source whats-new --days 7
 
-# CloudFormation resource types added since the last run
-python tools/monitor_aws_changes.py --source cloudformation --compare
-
 # Save results to file
 python tools/monitor_aws_changes.py --source whats-new --output changes.json
 ```
@@ -79,7 +76,9 @@ python tools/monitor_aws_changes.py --source whats-new --output changes.json
 - **Change detection** and priority classification
 - **JSON reports** with `--output`
 
-`--source api-docs` is a placeholder: monitoring API documentation is not implemented yet.
+Two sources are placeholders. `--source cloudformation` compares a fixed list of resource types, so it
+finds nothing new. `--source api-docs` adds one "not implemented" entry per service, which the summary
+shows as "Unknown" and counts as a change; `--source all` includes those entries.
 
 ## Graph Database Transformation
 

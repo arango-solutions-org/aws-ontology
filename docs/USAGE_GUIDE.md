@@ -18,7 +18,7 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 # Option B: classic venv + pip
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt pytest ruff
+pip install -r requirements.txt pytest ruff owlready2
 
 # Set up Git hooks
 make setup-hooks
@@ -89,8 +89,9 @@ make test-dl          # OWL 2 DL compliance
 make test-smoke       # CLI smoke tests
 ```
 
-The HermiT consistency test is skipped without a Java runtime, and the ArangoDB import test without
-`ARANGO_TEST_HOST`; CI runs both. See [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md).
+The HermiT consistency test is skipped without a Java runtime and the `owlready2` package, and the
+ArangoDB import test without `ARANGO_TEST_HOST`; CI runs both. See
+[ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md).
 
 ### Understanding Test Results
 
@@ -140,15 +141,16 @@ make monitor-all
 # Monitor specific timeframe
 python tools/monitor_aws_changes.py --source whats-new --days 14
 
-# Check CloudFormation resources for new services
-python tools/monitor_aws_changes.py --source cloudformation --compare
-
 # Generate custom report
 python tools/monitor_aws_changes.py --source all --output my_report.json
 
 # Quiet mode (no console output)
 python tools/monitor_aws_changes.py --source whats-new --quiet --output changes.json
 ```
+
+Two sources are placeholders. `--source cloudformation` compares a fixed list of resource types, so it
+finds nothing new. `--source api-docs` adds one "not implemented" entry per service, which the summary
+shows as "Unknown" and counts as a change; `--source all` includes those entries.
 
 ### Interpreting Monitoring Results
 

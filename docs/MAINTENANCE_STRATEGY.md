@@ -38,12 +38,10 @@ To look at changes by hand:
 ```bash
 # Announcements from the last 7 days
 python tools/monitor_aws_changes.py --source whats-new --days 7
-
-# CloudFormation resource types added since the last run
-python tools/monitor_aws_changes.py --source cloudformation --compare
 ```
 
-Tracking API documentation (`--source api-docs`) is not implemented yet.
+Tracking CloudFormation resource types (`--source cloudformation`) and API documentation
+(`--source api-docs`) is not implemented yet. Both options run, but neither finds real changes.
 
 ### 2.2 Manual Review Process
 - **Weekly Triage**: Review the monitor's proposal pull request
@@ -123,8 +121,8 @@ workflow in §2.1, drafts proposed classes for services the ontology doesn't cov
 settings are in [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md).
 
 ### 5.2 Change Detection Script
-[`tools/monitor_aws_changes.py`](../tools/monitor_aws_changes.py) lists recent AWS announcements,
-tracks CloudFormation resource types and writes change reports. It needs no API key.
+[`tools/monitor_aws_changes.py`](../tools/monitor_aws_changes.py) lists recent AWS announcements
+and writes change reports. It needs no API key.
 
 ### 5.3 Validation Pipeline
 The test suite (`make test`) runs in [CI](../.github/workflows/ci.yml) on every pull request. It

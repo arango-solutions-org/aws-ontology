@@ -230,7 +230,7 @@ source .venv/bin/activate   # or prefix the commands below with `uv run`
 # Option B: classic venv + pip
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt pytest ruff
+pip install -r requirements.txt pytest ruff owlready2
 
 # Verify ontology integrity
 python tools/sync_formats.py check

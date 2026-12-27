@@ -186,7 +186,8 @@ docker run --rm aws-ontology-monitor:latest weekly
 - **Purpose**: Comprehensive change analysis
 - **Schedule**: Monday 8:00 AM (configurable)
 - **Actions**:
-  - Monitor all sources (RSS, CloudFormation, etc.)
+  - Monitor all sources (only the What's New feed finds real changes; the CloudFormation and
+    API documentation sources are placeholders)
   - Compare with cached data
   - Generate comprehensive reports
   - Email weekly summaries
