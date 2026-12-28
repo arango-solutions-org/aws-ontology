@@ -148,8 +148,9 @@ python tools/monitor_aws_changes.py --source all --output my_report.json
 python tools/monitor_aws_changes.py --source whats-new --quiet --output changes.json
 ```
 
-Two sources are placeholders. `--source cloudformation` compares a fixed list of resource types, so it
-finds nothing new. `--source api-docs` checks nothing and logs a warning that it is not implemented.
+Two sources are placeholders: `--source cloudformation` compares a fixed list of resource types, so it
+finds nothing new, and `--source api-docs` checks nothing. Both log a warning that they are not
+implemented, and JSON reports list them under `not_checked`.
 
 ### Interpreting Monitoring Results
 

@@ -109,7 +109,7 @@ class TestProposalId(unittest.TestCase):
 
 
 class TestMonitorPlaceholders(unittest.TestCase):
-    """The unimplemented api-docs source must not look like changes, or like an all-clear."""
+    """The unimplemented sources must not look like changes, or like an all-clear."""
 
     def run_monitor(self, *args):
         """Run the tool offline with one announcement; return its report and stdout."""
@@ -134,14 +134,21 @@ class TestMonitorPlaceholders(unittest.TestCase):
         report, stdout = self.run_monitor("--source", "all")
         self.assertEqual(report["total_changes"], 1)
         self.assertEqual(report["changes_by_source"], {"whats-new": 1})
+        self.assertEqual(report["not_checked"], ["cloudformation", "api-docs"])
         self.assertIn("(1 total)", stdout)
 
-    def test_api_docs_alone_is_not_an_all_clear(self):
-        with self.assertLogs(level="WARNING") as logs:
-            report, stdout = self.run_monitor("--source", "api-docs", "--services", "ec2")
-        self.assertEqual(report["total_changes"], 0)
-        self.assertNotIn("No significant changes", stdout)
-        self.assertIn("not implemented", "\n".join(logs.output))
+    def test_placeholder_alone_is_not_an_all_clear(self):
+        for source in ("cloudformation", "api-docs"):
+            with self.subTest(source=source), self.assertLogs(level="WARNING") as logs:
+                report, stdout = self.run_monitor("--source", source)
+                self.assertEqual(report["total_changes"], 0)
+                self.assertEqual(report["not_checked"], [source])
+                self.assertNotIn("No significant changes", stdout)
+                self.assertIn("not implemented", "\n".join(logs.output))
+
+    def test_real_source_reports_nothing_unchecked(self):
+        report, _ = self.run_monitor("--source", "whats-new")
+        self.assertEqual(report["not_checked"], [])
 
 
 class TestModulesCompile(unittest.TestCase):

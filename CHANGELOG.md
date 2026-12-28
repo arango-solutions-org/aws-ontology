@@ -271,7 +271,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deprecated terms.
 - `tools/monitor_aws_changes.py` no longer counts its unimplemented `api-docs` source as changes.
   `--source all`, which `make monitor-weekly` and `make monitor-all` use, reported one "Unknown"
-  change per service. The source now only logs a warning.
+  change per service. It and the `cloudformation` placeholder now log a warning that they are not
+  implemented, no longer print "No significant changes detected" when run alone, and are listed
+  under `not_checked` in JSON reports.
 - `make install-deps` installs `owlready2` when it falls back to pip. Without it, the HermiT
   consistency test was skipped.
 - **ARNs for API Gateway resources and methods, CodePipeline stages and Config recorders.** The
