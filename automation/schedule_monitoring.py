@@ -198,6 +198,10 @@ class OntologyScheduler:
 
         except Exception as e:
             self.logger.error(f"❌ Weekly report error: {e}")
+            self._send_notification(
+                subject="❌ Weekly Report Error",
+                message=f"Weekly report encountered an error: {str(e)}",
+            )
 
     def monthly_quality_check(self):
         """Run monthly quality and performance checks."""

@@ -33,8 +33,11 @@ Actions. It uses an LLM to compare AWS "What's New" announcements with the scope
 [PRD §3](PRD.md), and opens a pull request with proposed additions for human review. It never edits
 the ontology itself.
 
-If the feed can't be read, the run fails. Re-run it once the feed is back, before the next Monday:
-each run only looks back 8 days, so the next scheduled run would miss most of that week.
+If the feed can't be read, the run fails. A run looks back 8 days from when it starts, so re-running
+the failed run covers the whole missed week only within about a day. After that, start the workflow by
+hand with a higher `days` value: 8 plus the number of days since the failed run. The feed holds only the
+latest 100 announcements (about 12 days' worth in December 2026), so check older ones on the
+[What's New page](https://aws.amazon.com/new/).
 
 To look at changes by hand:
 

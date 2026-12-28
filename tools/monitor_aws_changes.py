@@ -14,10 +14,12 @@ Usage:
     python tools/monitor_aws_changes.py --source all --output report.json
 """
 
+import http.client
 import json
 import logging
 import re
 import sys
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -29,6 +31,9 @@ sys.path.insert(0, str(project_root))
 
 from utils.cli_common import create_base_parser, handle_keyboard_interrupt
 from utils.logging_config import setup_tool_logging
+
+FEED_URL = "https://aws.amazon.com/new/feed/"
+FEED_TIMEOUT = 30  # seconds without a reply; feedparser's own fetch has no timeout
 
 # Sources that run but don't check AWS yet; reports list them under "not_checked".
 PLACEHOLDER_SOURCES = ("cloudformation", "api-docs")
@@ -74,16 +79,18 @@ class AWSChangeMonitor:
         """
         logging.info(f"Monitoring AWS What's New for the last {days} days...")
 
-        feed_url = "https://aws.amazon.com/new/feed/"
-        feed = feedparser.parse(feed_url)
-        # feedparser reports network and parse errors on the result instead of raising. The feed
-        # always lists the latest announcements, however old, so no entries means it wasn't read.
-        if not feed.entries:
-            reason = feed.get("bozo_exception") or "it has no entries"
-            raise RuntimeError(
-                f"Could not read the AWS What's New feed at {feed_url} "
-                f"(HTTP status {feed.get('status', 'none')}): {reason}"
-            )
+        request = urllib.request.Request(FEED_URL, headers={"User-Agent": feedparser.USER_AGENT})
+        try:
+            with urllib.request.urlopen(request, timeout=FEED_TIMEOUT) as response:
+                feed = feedparser.parse(response.read())
+        except (OSError, http.client.HTTPException) as e:
+            raise RuntimeError(f"Could not read the AWS What's New feed at {FEED_URL}: {e}") from e
+
+        # The feed always lists the latest announcements, however old, so if there are none with a
+        # date, this isn't the feed we expect. feedparser doesn't raise for that.
+        if not any(entry.get("published_parsed") for entry in feed.entries):
+            reason = feed.get("bozo_exception") or f"{len(feed.entries)} entries, none with a date"
+            raise RuntimeError(f"Could not read the AWS What's New feed at {FEED_URL}: {reason}")
 
         cutoff_date = datetime.now() - timedelta(days=days)
         recent_changes = []
