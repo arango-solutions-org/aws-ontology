@@ -264,7 +264,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tools/monitor_aws_changes.py` reported no changes and succeeded when the feed was down, so that
   week's announcements could be missed without anyone knowing. Both now exit 1 with the reason, and
   give up after 30 seconds without a reply. To catch up afterwards, the coverage monitor workflow
-  can be started by hand with a `days` look-back. The scheduler's weekly task sends a failure
+  can be started by hand with a `days` look-back. Both warn when the feed, which holds only the
+  latest 100 announcements, doesn't go back far enough. The scheduler's weekly task sends a failure
   notification, as the daily one does.
 - **Documentation checked against the code.** The guides' SPARQL, AQL and Python
   examples were run, and their counts, term names, links, tool options and make targets checked.

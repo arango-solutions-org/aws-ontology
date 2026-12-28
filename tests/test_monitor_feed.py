@@ -10,6 +10,8 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import UTC, datetime
+from email.utils import format_datetime
 from pathlib import Path
 from unittest import mock
 
@@ -123,6 +125,20 @@ class TestFeedOutage(unittest.TestCase):
         with serve(reply) as url:
             code, _, _, wrote = self.run_tool(propose_ontology_updates, url)
         self.assertEqual((code, wrote), (0, ["out"]))  # wrote findings=false for the workflow
+
+    def test_warns_when_feed_is_shorter_than_the_lookback(self):
+        recent = ITEM.format(f"<pubDate>{format_datetime(datetime.now(UTC))}</pubDate>")
+        for items, warns in ((recent, True), (recent + OLD_ITEM, False)):
+            for actions in ("", "true"):
+                with (
+                    self.subTest(warns=warns, actions=actions),
+                    mock.patch.dict(os.environ, {"GITHUB_ACTIONS": actions}),
+                    serve(http_reply(RSS.format(items))) as url,
+                ):
+                    code, stdout, errors, _ = self.run_tool(monitor_aws_changes, url)
+                    self.assertEqual(code, 0)
+                    self.assertEqual("only goes back to" in errors, warns)
+                    self.assertEqual("::warning::" in stdout, warns and bool(actions))
 
 
 class TestWeeklyTaskNotifies(unittest.TestCase):

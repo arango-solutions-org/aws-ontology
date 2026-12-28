@@ -17,6 +17,7 @@ Usage:
 import http.client
 import json
 import logging
+import os
 import re
 import sys
 import urllib.request
@@ -88,12 +89,24 @@ class AWSChangeMonitor:
 
         # The feed always lists the latest announcements, however old, so if there are none with a
         # date, this isn't the feed we expect. feedparser doesn't raise for that.
-        if not any(entry.get("published_parsed") for entry in feed.entries):
+        dates = [e.published_parsed for e in feed.entries if e.get("published_parsed")]
+        if not dates:
             reason = feed.get("bozo_exception") or f"{len(feed.entries)} entries, none with a date"
             raise RuntimeError(f"Could not read the AWS What's New feed at {FEED_URL}: {reason}")
 
         cutoff_date = datetime.now() - timedelta(days=days)
         recent_changes = []
+
+        # The feed drops its oldest announcements as new ones arrive.
+        oldest = datetime(*min(dates)[:6])
+        if oldest > cutoff_date:
+            warning = (
+                f"The feed only goes back to {oldest:%Y-%m-%d %H:%M}, not the full {days} days: "
+                "older announcements may be missed. Check https://aws.amazon.com/new/"
+            )
+            logging.warning(warning)
+            if os.getenv("GITHUB_ACTIONS"):
+                print(f"::warning::{warning}")  # shows on the workflow run's page
 
         for entry in feed.entries:
             # Parse entry date; feedparser sets published_parsed to None for
