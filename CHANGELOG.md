@@ -239,6 +239,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   new `WebApplicationTaskRole`. PRD v2.4 adds it to REQ-042.
 
 ### Changed
+- The ontology coverage monitor runs every Monday and Thursday instead of weekly, and looks back 5
+  days instead of 8. The AWS feed holds only the latest 100 announcements, and in November two weekly
+  runs in a row found it full, so announcements may have been missed.
 - `isAdministrator` now applies to any IAM identity (`IAMIdentity`), not only users and roles
   (`IAMEntity`), because administrator access is often granted through a group (#16). Before, a
   reasoner inferred that a flagged group was a user or role. Existing data stays valid.

@@ -15,13 +15,15 @@ name: Ontology coverage monitor
 
 on:
   schedule:
-    - cron: "0 9 * * 1" # Weekly, Monday 09:00 UTC
+    # Monday and Thursday, 09:00 UTC. Twice a week because the feed holds only the latest 100
+    # announcements, which in a busy week is less than a week's worth.
+    - cron: "0 9 * * 1,4"
   workflow_dispatch: # Manual trigger, for testing or to catch up after a failed run
     inputs:
       days:
         description: "Days to look back (the feed only holds the latest 100 announcements)"
         type: number
-        default: 8
+        default: 5
 
 permissions:
   contents: write
@@ -55,7 +57,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-          DAYS: ${{ inputs.days || 8 }} # Scheduled runs have no inputs
+          # Scheduled runs have no inputs. Runs are at most 4 days apart, and GitHub can start
+          # them most of a day late.
+          DAYS: ${{ inputs.days || 5 }}
         run: uv run python tools/propose_ontology_updates.py --days "$DAYS"
 
       - name: Open PR with findings
