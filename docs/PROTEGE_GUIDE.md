@@ -89,7 +89,8 @@ To see the example instances too, open `ontology/examples.ttl` instead: it impor
 - `incursChargeFor`: Cost allocation relationships
 
 **Property Characteristics:**
-- **Functional**: `arn`, `creationDate`, `isAdministrator` (at most one value per resource)
+- **Functional**: `arn`, `creationDate`, `isAdministrator`, `apiGatewayType`, `queueType`,
+  `stateMachineType` (at most one value per resource)
 - **Symmetric**: `sharesResourcesWith`
 - **Transitive**: `controls`, `dependsOn`, `createdBefore`, `succeeds`
 - **Inverse**: Many properties have inverses (e.g., `contains` ↔ `containedBy`)

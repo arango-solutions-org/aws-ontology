@@ -256,7 +256,7 @@ aws-ontology/
 ├── docs/
 │   ├── PRD.md                   # Product Requirements Document
 │   ├── USAGE_GUIDE.md           # Setup, testing, monitoring and development workflow
-│   ├── SPARQL_EXAMPLES.md       # 22 ready-to-use SPARQL queries
+│   ├── SPARQL_EXAMPLES.md       # Ready-to-use SPARQL queries
 │   ├── ARANGODB_INTEGRATION.md  # Importing into and querying ArangoDB
 │   ├── ENVIRONMENT_VARIABLES.md # Every variable the tools and tests read
 │   ├── PROTEGE_GUIDE.md         # Protégé exploration guide
@@ -314,7 +314,7 @@ SELECT ?service ?stepFunction WHERE {
 }
 ```
 
-See [`docs/SPARQL_EXAMPLES.md`](docs/SPARQL_EXAMPLES.md) for 22 ready-to-use queries.
+See [`docs/SPARQL_EXAMPLES.md`](docs/SPARQL_EXAMPLES.md) for ready-to-use queries.
 
 ## Tools & Utilities
 
