@@ -191,6 +191,10 @@ class OntologyScheduler:
                 )
             else:
                 self.logger.error(f"❌ Weekly report failed: {result.stderr}")
+                self._send_notification(
+                    subject="❌ Weekly AWS Report Failed",
+                    message=f"Weekly report failed with error: {result.stderr}",
+                )
 
         except Exception as e:
             self.logger.error(f"❌ Weekly report error: {e}")

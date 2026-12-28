@@ -65,15 +65,22 @@ class AWSChangeMonitor:
         }
 
     def monitor_whats_new(self, days: int = 7) -> list[dict]:
-        """Monitor AWS What's New RSS feed for recent changes."""
+        """Monitor AWS What's New RSS feed for recent changes.
+
+        Raises RuntimeError if the feed can't be read, so an outage isn't mistaken for a quiet week.
+        """
         logging.info(f"Monitoring AWS What's New for the last {days} days...")
 
         feed_url = "https://aws.amazon.com/new/feed/"
-        try:
-            feed = feedparser.parse(feed_url)
-        except Exception as e:
-            logging.error(f"Error fetching RSS feed: {e}")
-            return []
+        feed = feedparser.parse(feed_url)
+        # feedparser reports network and parse errors on the result instead of raising. The feed
+        # always lists the latest announcements, however old, so no entries means it wasn't read.
+        if not feed.entries:
+            reason = feed.get("bozo_exception") or "it has no entries"
+            raise RuntimeError(
+                f"Could not read the AWS What's New feed at {feed_url} "
+                f"(HTTP status {feed.get('status', 'none')}): {reason}"
+            )
 
         cutoff_date = datetime.now() - timedelta(days=days)
         recent_changes = []
@@ -424,7 +431,7 @@ def main():
             monitor.print_summary(all_changes)
 
     except Exception as e:
-        print(f"❌ Error during monitoring: {e}")
+        print(f"❌ Error during monitoring: {e}", file=sys.stderr)
         return 1
 
     return 0

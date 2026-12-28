@@ -33,6 +33,9 @@ Actions. It uses an LLM to compare AWS "What's New" announcements with the scope
 [PRD §3](PRD.md), and opens a pull request with proposed additions for human review. It never edits
 the ontology itself.
 
+If the feed can't be read, the run fails. Re-run it once the feed is back, before the next Monday:
+each run only looks back 8 days, so the next scheduled run would miss most of that week.
+
 To look at changes by hand:
 
 ```bash
