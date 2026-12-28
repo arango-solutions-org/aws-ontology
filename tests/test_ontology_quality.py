@@ -422,8 +422,20 @@ class TestOntologyQuality(BaseOntologyTest):
         )
         self.assertEqual(set(self.graph.objects(identifier, RDFS.range)), {XSD.string})
 
+    def test_administrator_flag_applies_to_any_iam_identity(self):
+        """REQ-045: a group can grant administrator access to its members.
+
+        With IAMEntity as the domain, a reasoner would conclude that a flagged group is a user or role.
+        """
+        flag = self.aws["isAdministrator"]
+        self.assertEqual(set(self.graph.objects(flag, RDFS.domain)), {self.aws["IAMIdentity"]})
+        for name in ("IAMUser", "IAMGroup", "IAMRole"):
+            with self.subTest(identity=name):
+                self.assertTrue(self._is_subclass_of(self.aws[name], self.aws["IAMIdentity"]))
+        self.assertFalse(self._is_subclass_of(self.aws["IAMGroup"], self.aws["IAMEntity"]))
+
     def test_access_provenance_terms(self):
-        """An access finding (PROV-O entity) and the evaluation that generated it (activity).
+        """REQ-060: an access finding (PROV-O entity) and the evaluation that generated it (activity).
 
         Neither is an AWS resource; an IAM Access Analyzer analyzer is a tool that can run one.
         """
@@ -451,7 +463,7 @@ class TestOntologyQuality(BaseOntologyTest):
         self.assertEqual(set(self.graph.objects(level, RDFS.range)), {XSD.string})
 
     def test_prov_terms_match_prov_o(self):
-        """REQ-026: PROV-O terms are declared locally, with the domains and ranges PROV-O gives them.
+        """REQ-026, REQ-060: PROV-O terms are declared locally, with the domains and ranges PROV-O gives them.
 
         From https://www.w3.org/ns/prov.ttl; PROV-O itself is not imported.
         """
