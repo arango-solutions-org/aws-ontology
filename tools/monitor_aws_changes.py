@@ -5,7 +5,7 @@ AWS Change Monitoring Tool
 Monitors various AWS sources for changes that might affect the ontology:
 - AWS What's New RSS feed
 - CloudFormation resource types
-- API documentation changes
+- API documentation changes (not implemented)
 - Service announcements
 
 Usage:
@@ -145,28 +145,13 @@ class AWSChangeMonitor:
         return result
 
     def monitor_api_docs(self, services: list[str] = None) -> list[dict]:
-        """Monitor AWS API documentation for changes (placeholder)."""
-        logging.info("Monitoring AWS API documentation...")
-
-        if services is None:
-            services = list(self.core_services)
-
-        # This is a placeholder - actual implementation would require
-        # web scraping or API access to AWS documentation
-        changes = []
-
-        for service in services:
-            # Placeholder for API monitoring logic
-            change = {
-                "service": service,
-                "status": "monitoring_not_implemented",
-                "message": f"API monitoring for {service} requires additional implementation",
-                "source": "api-docs",
-            }
-            changes.append(change)
-
-        logging.warning("API documentation monitoring requires additional implementation")
-        return changes
+        """Monitor AWS API documentation for changes (placeholder: always returns no changes)."""
+        # An actual implementation would require web scraping or API access to AWS documentation
+        logging.warning(
+            "API documentation monitoring is not implemented; not checked: %s",
+            ", ".join(sorted(services or self.core_services)),
+        )
+        return []
 
     def generate_report(self, changes: list[dict], output_file: str = None) -> str:
         """Generate a comprehensive change report."""
@@ -419,8 +404,8 @@ def main():
         if args.output:
             monitor.generate_report(all_changes, args.output)
 
-        # Print summary
-        if not args.quiet:
+        # Print summary. api-docs checks nothing, so "no significant changes" would be misleading.
+        if not args.quiet and args.source != "api-docs":
             monitor.print_summary(all_changes)
 
     except Exception as e:

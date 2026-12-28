@@ -7,6 +7,9 @@ work (import errors, argparse conflicts, missing dependencies) — bugs that the
 ontology-data tests can never catch because they don't execute the tools.
 """
 
+import contextlib
+import io
+import json
 import os
 import py_compile
 import subprocess
@@ -103,6 +106,42 @@ class TestProposalId(unittest.TestCase):
             path = write_proposal([finding], Path(tmp), "2026-11-16-run57-2")
             self.assertEqual(path.name, "2026-11-16-run57-2-monitor-findings.md")
             self.assertIn("2026-11-16-run57-2", path.read_text().splitlines()[0])
+
+
+class TestMonitorPlaceholders(unittest.TestCase):
+    """The unimplemented api-docs source must not look like changes, or like an all-clear."""
+
+    def run_monitor(self, *args):
+        """Run the tool offline with one announcement; return its report and stdout."""
+        from tools import monitor_aws_changes as tool
+
+        announcement = {"title": "New thing", "priority": "low", "source": "whats-new"}
+        stdout = io.StringIO()
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            contextlib.chdir(tmp),  # the tool writes its cache to ./monitoring
+            mock.patch.object(tool, "setup_tool_logging"),  # it replaces the root log handlers
+            mock.patch.object(
+                tool.AWSChangeMonitor, "monitor_whats_new", return_value=[announcement]
+            ),
+            mock.patch.object(sys, "argv", ["monitor", *args, "--output", "report.json"]),
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(tool.main(), 0)
+            return json.loads(Path("report.json").read_text()), stdout.getvalue()
+
+    def test_all_sources_count_only_real_changes(self):
+        report, stdout = self.run_monitor("--source", "all")
+        self.assertEqual(report["total_changes"], 1)
+        self.assertEqual(report["changes_by_source"], {"whats-new": 1})
+        self.assertIn("(1 total)", stdout)
+
+    def test_api_docs_alone_is_not_an_all_clear(self):
+        with self.assertLogs(level="WARNING") as logs:
+            report, stdout = self.run_monitor("--source", "api-docs", "--services", "ec2")
+        self.assertEqual(report["total_changes"], 0)
+        self.assertNotIn("No significant changes", stdout)
+        self.assertIn("not implemented", "\n".join(logs.output))
 
 
 class TestModulesCompile(unittest.TestCase):
