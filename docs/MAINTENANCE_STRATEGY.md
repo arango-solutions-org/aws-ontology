@@ -28,14 +28,15 @@ This document outlines strategies and processes for keeping the AWS Ontology syn
 ## 2. Monitoring Strategy
 
 ### 2.1 Automated Monitoring
-The [ontology coverage monitor](../.github/workflows/ontology-monitor.yml) runs every Monday and Thursday in GitHub
-Actions. It uses an LLM to compare AWS "What's New" announcements with the scope in
+The [ontology coverage monitor](../.github/workflows/ontology-monitor.yml) runs every Monday and
+Thursday in GitHub Actions. It uses an LLM to compare AWS "What's New" announcements with the scope in
 [PRD §3](PRD.md), and opens a pull request with proposed additions for human review. It never edits
 the ontology itself.
 
-If the feed can't be read, the run fails. A run looks back 5 days from when it starts, so re-running
-the failed run covers everything it missed only within about a day. After that, start the workflow by
-hand with a higher `days` value: 5 plus the number of days since the failed run.
+Each run looks back to the start of the last successful scheduled run, plus 12 hours. If the feed can't
+be read, the run fails, and the next one covers what it missed. To catch up sooner, re-run the failed
+run. A manual run does the same unless you set `days`, but the next scheduled run then covers the same
+announcements again.
 
 The feed holds only the latest 100 announcements, which in a busy week can be less than a week's worth. A
 run warns when the feed doesn't go back far enough; check the missing days on the
